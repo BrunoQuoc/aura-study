@@ -119,3 +119,25 @@ The NOVA controller inspected `main@0b47ffe` root source code and executed **fou
 **Result:** 4/4 chosen *negative control scenarios* reproduced an unsafe model state; **this is not a percentage of project defects**, and does not show 4 actual production failures. The outcome supplies a concrete reviewer target. Repeat each case against exact source-loaded JS in a sandbox with browser Storage semantics and independent fixtures after the review gate; include quota/no-rollback caveats, cross-tab interleavings and a clean pre/post SHA manifest.
 
 **AURA CORE should explicitly rule on:** (a) whether `gate()` is invoked with `verified` and `activeLearner` still true during `lock()`; (b) whether any other runtime guard prevents stale-tab snapshot misattribution; (c) full legacy key coverage; (d) backup prefix secret-exclusion/ownership and transaction behavior. **No application or cloud code has been changed by this evidence gathering.**
+
+
+## 7. Original-source executable reproduction (2026-12-07)
+
+**New, higher-fidelity evidence (NOVA; NOT independent AURA CORE validation):** Original source text was fetched from the GitHub connector at pinned `main@0b47ffe982e48b3ec338948d967d0216a5e8d3e6`, then executed verbatim inside a JavaScript function with synthetic browser interfaces. The code being tested was **not rewritten as a model**; only `window`, `document`, `Storage`, `fetch` and file-picker services were mocked locally. Mock `fetch` returned a **synthetic** Student profile, never contacted the configured Supabase endpoint.
+
+Source file blob SHA (GitHub content SHA, not a SHA-256 checksum):
+- `student_cloud_access_v5.js`: `7e74b9ca9ae2cf283d571d8d03c9c49180315676`.
+- `backup.js`: `f96fd7259928f2464d439d34908227f00cc25459`.
+
+Synthetic learner identities were `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa` (A) and `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb` (B). Both fake identities were returned through the stubbed verified profile response. There were **zero network calls** and **zero actual users/secrets/answers**.
+
+| Case | Exact original-source execution | Observed output | Verdict |
+|---|---|---|---|
+| `SRC-B1-LOCK` | Auth A → `localStorage.setItem('aura_attempts','A-attempt-1')` → `window.AURA_STUDENT_ONE_LOGIN_V5.lock()` | Pre-lock owner snapshot `A-attempt-1`; post-lock same owner's snapshot omits `aura_attempts` | **UNSAFE_REPRODUCED** |
+| `SRC-B1-STALE-TAB` | Two source-loaded JS contexts share a `Map`-backed origin storage, A authenticated in context 1, B authenticated in context 2; B writes `B-only`, stale A context calls exported `snapshot()` | Owner A's snapshot contains `B-only` | **UNSAFE_REPRODUCED** |
+| `SRC-B1-PRACTICE-LEAK` | Auth A sets `aura_lesson_practice_TEST = A-practice`; auth B on same shared origin storage; read key in context B | Context B returns `A-practice` | **UNSAFE_REPRODUCED** |
+| `SRC-B0-PARTIAL-RESTORE` | Execute original `backup.js` with fake file picker and input containing `aura_attempts=new-A`, `aura_lesson_state=new-B`; throw synthetic quota exception on second `setItem` | First key = `new-A` while second remains `old-B`; alert reports error; no rollback | **UNSAFE_REPRODUCED** |
+
+**Scope and confidence:** These four tests now execute the actual JavaScript statements from the pinned repository, unlike the earlier pure model-level examples in Section 6. The tests still use hand-built browser mocks; they do **not** validate real browser scheduling, IndexedDB, native Auth/RLS, Safari, actual cloud connectivity, a real device, or a recovery result after a crash. The tests are deliberately negative controls, so 4/4 means four selected failure cases were reproducible, **not** that all system behavior fails, that real students were affected, or that implementation/CI is complete.
+
+**AURA CORE decision needed:** Define exact remediation and B0/B1 allowlist, resolve on-disk rollback limits and cross-tab fencing, then issue an independently attributable PASS / CONDITIONAL PASS / REJECT on PR #47. Owner's conditional code permission starts only after that review gate is met. No app code, cloud, real data or deployment changed in this execution.
