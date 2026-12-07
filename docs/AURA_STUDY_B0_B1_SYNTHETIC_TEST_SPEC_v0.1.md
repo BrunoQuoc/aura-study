@@ -103,3 +103,19 @@ AURA CORE should post on PR #47 (and link Issue #46):
 - **Evidence:** reviewed commit, links to tests/scans, no false CI PASS claims
 
 This is a **reviewer-ready specification**, not a simulated independent review.
+
+
+## 6. NOVA local model-level counterexamples (2026-12-07; not reviewer signoff)
+
+The NOVA controller inspected `main@0b47ffe` root source code and executed **four synthetic Node v22.16.0 state-transition models** of the observed JS logic. Each scenario used only artificial `A-attempt`, `B-attempt`, fake UUIDs or fake localStorage values. These are **modeled reproductions of source-observed operations, NOT direct execution of the live source, browser E2E, CI, AURA CORE independent review or proof of any real learner impact**. The models yielded:
+
+| Risk test | Model outcome | Expected safe behavior | Source locus |
+|---|---|---|---|
+| B1-01 logout | **UNSAFE_REPRODUCED**: saved `aura_attempts` became `{}` after `lock→gate` | A's last nonempty state retained | `student_cloud_access_v5.js` lines 36–45, 109–113, 162–169 |
+| B1-08 stale tab | **UNSAFE_REPRODUCED**: tab A snapshot contained `B-attempt` | Reject stale A snapshot before reading/writing B storage | `student_cloud_access_v5.js` lines 36–45 and 173–178 |
+| B1-13 missing namespace | **UNSAFE_REPRODUCED**: `learningKey('aura_lesson_practice_TOAN6_TEST')` returned false | Practice key recognized and mapped to verified owner, legacy unowned quarantined | `student_cloud_access_v5.js` lines 17–24; `lesson_maps_ui.js` lines 50–53 |
+| B0-09 restore exception | **UNSAFE_REPRODUCED**: first key `new`, second key `old-state` after injected second-write failure | Atomic or recoverable transaction with byte-equal pre-state | `backup.js` lines 2–4 |
+
+**Result:** 4/4 chosen *negative control scenarios* reproduced an unsafe model state; **this is not a percentage of project defects**, and does not show 4 actual production failures. The outcome supplies a concrete reviewer target. Repeat each case against exact source-loaded JS in a sandbox with browser Storage semantics and independent fixtures after the review gate; include quota/no-rollback caveats, cross-tab interleavings and a clean pre/post SHA manifest.
+
+**AURA CORE should explicitly rule on:** (a) whether `gate()` is invoked with `verified` and `activeLearner` still true during `lock()`; (b) whether any other runtime guard prevents stale-tab snapshot misattribution; (c) full legacy key coverage; (d) backup prefix secret-exclusion/ownership and transaction behavior. **No application or cloud code has been changed by this evidence gathering.**
