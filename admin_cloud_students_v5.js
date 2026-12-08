@@ -14,14 +14,33 @@ const app=()=>document.getElementById("app");
 function status(message,error=false){
  const el=document.getElementById("auraCloudUsersStatus");
  if(el){el.textContent=message;el.style.color=error?"#a53c32":"#617591"}
+ const recovery=document.getElementById("auraCloudAdminRecovery");
+ if(recovery)recovery.hidden=true;
+}
+function adminAccessError(message){
+ const e=Error(message);e.code="ADMIN_ACCESS_REQUIRED";return e;
+}
+function showError(error){
+ if(error?.code==="ADMIN_ACCESS_REQUIRED"){
+  status("Thiết bị này chưa có quyền quản trị hợp lệ. Cấp quyền một lần rồi quay lại và chọn Làm mới.",true);
+  const recovery=document.getElementById("auraCloudAdminRecovery");
+  if(recovery)recovery.hidden=false;
+ }else status(String(error?.message||"Thao tác chưa hoàn tất."),true);
 }
 async function api(action,fields={}){
- const token=await window.AURA_LEGACY_CLOUD_ADMIN?.getToken?.();
- if(!token)throw Error("Anh cần đăng nhập tài khoản Admin trước khi quản lý học sinh.");
+ let token;
+ try{token=await window.AURA_LEGACY_CLOUD_ADMIN?.getToken?.()}
+ catch(e){
+  if(/Chưa đăng nhập Admin máy chủ|Phiên Admin đã hết hạn|Không gia hạn được phiên Admin|Phiên Admin mới không hợp lệ/.test(String(e?.message||"")))
+   throw adminAccessError("Phiên quản trị không hợp lệ.");
+  throw e;
+ }
+ if(!token)throw adminAccessError("Thiết bị chưa có phiên quản trị.");
  const r=await fetch(API,{method:"POST",cache:"no-store",
   headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+token},
   body:JSON.stringify({action,...fields})});
  let obj={};try{obj=await r.json()}catch{}
+ if(r.status===401||(r.status===403&&(action==="list_password_students"||obj.error==="Admin access required")))throw adminAccessError("Máy chủ từ chối quyền quản trị.");
  if(!r.ok)throw Error(obj.error||"Không thể thực hiện trên máy chủ.");
  return obj;
 }
@@ -53,6 +72,7 @@ function shell(){
  '<section class="av3-panel"><div class="av3-panel-head"><h3>Học sinh đã tạo</h3>'+
  '<button type="button" class="av3-button outline" data-cloud-user="refresh">Làm mới</button></div>'+
  '<p id="auraCloudUsersStatus" class="av3-muted" role="status">Đang đọc danh sách học sinh…</p>'+
+ '<div id="auraCloudAdminRecovery" hidden><a class="av3-button outline" href="./aura-admin.html" target="_blank" rel="noopener noreferrer">Cấp quyền thiết bị Admin một lần</a></div>'+
  '<div id="auraCloudUsersList"></div></section>'+
  '<p class="av3-footnote">Tài khoản cũ chưa có tên đăng nhập vẫn được giữ. Chọn “Thiết lập đăng nhập” một lần để dùng Student. Đặt lại mật khẩu không cần cấp link và không xóa lịch sử học tập.</p></div>';
 }
@@ -145,7 +165,7 @@ async function show(){
  if(typeof window.setActive==="function")window.setActive("students");
  document.body.dataset.auraPage="students-cloud-v6";
  root.innerHTML=shell();
- await refresh().catch(e=>status(e.message,true));
+ await refresh().catch(showError);
 }
 app()?.addEventListener("click",async e=>{
  const b=e.target.closest("[data-cloud-user]");
@@ -158,7 +178,7 @@ app()?.addEventListener("click",async e=>{
   if(action==="create")await create();
   else if(action==="refresh")await refresh();
   else if(action==="save-existing")await save();
- }catch(err){status(String(err?.message||"Thao tác chưa hoàn tất."),true)}
+ }catch(err){showError(err)}
  finally{state.busy=false;b.disabled=false}
 });
 window.AURA_ADMIN_CLOUD_STUDENTS={show,refresh};
