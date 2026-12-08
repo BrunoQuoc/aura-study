@@ -37,6 +37,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
    for(let n=start;n<=end;n++){
     await p.getByRole("button",{name:new RegExp("^Bài "+n+" ·")}).click();
     assert.equal(await p.locator(".guided-lesson details").count(),n===23?4:2);
+    const sourceLink=p.getByRole("link",{name:"Mở đúng Bài "+n+" trong SGK",exact:true});
+    const href=new URL(await sourceLink.getAttribute("href"));
+    const refs=[null,5,9,13,15,17,22,25,29,34,38,44,49,57,62,67,70,73,77,83,90,98,103,4,9,15,19,22,28,31,35,38,43,48,51,55,58,61,68,73,77,82,89,94];
+    assert.equal(href.hostname,"sachdientu.nxbgd.vn");
+    assert.ok(href.pathname.endsWith(n<=22?"4491546839":"4491552782"));
+    assert.equal(href.hash,"#page="+refs[n]);
     await p.getByRole("heading",{name:n===23?"4. Kiểm tra nhanh · 5 câu":"4. Kiểm tra nhanh · 3 câu",exact:true}).waitFor();
     if(n===1){
      await p.getByRole("radio",{name:"4",exact:true}).check();

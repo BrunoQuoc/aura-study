@@ -67,3 +67,6 @@ body:is(.student-shell,.admin-shell) .aura-role{border:1px solid #718ad750;borde
 .classic-page-box,.guided-reading-pages{margin-block:.7rem 1rem}
 .guided-page-image{display:block;width:100%;height:auto;max-width:48rem;margin:.5rem 0}
 .guided-page-image:not([src]){display:none}
+.guided-sgk-source{margin:.6rem 0 .9rem;padding:.65rem .8rem;border:1px solid #7e91b36b;border-left:4px solid #458bbb;border-radius:.55rem;background:#4489bd12}
+.guided-sgk-source .meta{margin:.35rem 0}
+.guided-sgk-source a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}

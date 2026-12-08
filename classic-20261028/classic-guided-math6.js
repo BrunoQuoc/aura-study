@@ -1,6 +1,6 @@
+import {sgkReference} from "./classic-math6-sgk.js";
 import {books,chapters,byNumber,chapterAt,numbers} from "./classic-math6-curriculum.js";
 /* Original AURA teaching content aligned to the publisher's Toán 6, Tập 2, Bài 23. */
-const source="https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/shs-toan-tap-2.4491552782";
 const examples=[
  ["Ví dụ 1 · Chia thanh gỗ", "Đánh dấu 2 trong 3 phần bằng nhau của một thanh gỗ. Chia đôi mỗi phần: thanh gỗ có 6 phần, trong đó 4 phần được đánh dấu. Vùng đánh dấu vẫn như cũ: 2/3 = 4/6."],
  ["Ví dụ 2 · Rút gọn 18/30", "18 và 30 cùng chia hết cho 6. Tử mới: 18 ÷ 6 = 3. Mẫu mới: 30 ÷ 6 = 5. Vậy 18/30 = 3/5. Vì 3 và 5 không còn ước chung lớn hơn 1, ta dừng."],
@@ -31,11 +31,11 @@ function lesson(back=previous){
  const root=node("section",undefined,"card classic-workspace guided-lesson");
  const heading=node("h2","Phân số bằng nhau và rút gọn");heading.tabIndex=-1;
  const lead=node("p","Học xong, em có thể nhận ra hai phân số bằng nhau, rút gọn và giải thích vì sao giá trị không đổi.");
- const cite=node("a","Xem SGK Toán 6, Tập 2 tại nhà xuất bản");cite.href=source;cite.target="_blank";cite.rel="noopener noreferrer";
+
  root.append(
   button("Về danh sách bài học",back,false),
   node("p","TOÁN 6 · CHƯƠNG PHÂN SỐ · BÀI GIẢNG AURA BIÊN SOẠN","meta"),
-  heading,lead,
+  heading,sourceCard(23),lead,
   node("h3","1. Nhìn hình trước"),
   bars(),node("p","Hai thanh dài bằng nhau. Phần tô ở cả hai thanh cũng dài bằng nhau dù số miếng khác nhau."),
   node("h3","2. Nhớ quy tắc"),
@@ -44,7 +44,7 @@ function lesson(back=previous){
  );
  for(const [title,text] of examples){const d=node("details");d.append(node("summary",title),node("p",text));root.append(d)}
  root.append(node("h3","4. Kiểm tra nhanh · 5 câu"),node("p","Chọn đáp án rồi bấm kiểm tra để xem lời giải. Đây là luyện tập, không tính điểm chính thức.","meta"));
- const slot=node("div",undefined,"guided-quiz");root.append(slot, node("p","Tham chiếu chương Phân số, trọng tâm Bài 23. Ví dụ và câu hỏi do AURA biên soạn, không chép bài SGK.","meta"),cite);
+ const slot=node("div",undefined,"guided-quiz");root.append(slot, node("p","Tham chiếu chương Phân số, trọng tâm Bài 23. Ví dụ và câu hỏi do AURA biên soạn, không chép bài SGK.","meta"));
  app.replaceChildren(root);heading.focus();
  window.AURA_CLASSIC_PAGE_ILLUSTRATIONS?.mountLesson(root,23,root.querySelectorAll("h3")[3]);
  runQuiz(slot,quiz);
@@ -84,6 +84,13 @@ function openPage(title,subtitle,backLabel,back){
  root.append(button(backLabel,back,false),h,node("p",subtitle,"meta"));
  app.replaceChildren(root);h.focus();return root;
 }
+function sourceCard(number){
+ const ref=sgkReference(number), card=node("aside",undefined,"guided-sgk-source");
+ card.append(node("strong","SGK gốc · Tập "+ref.volume+" · Chương "+ref.chapter+" · Bài "+ref.number),
+  node("p","Vị trí "+ref.readerPage+" trong sách điện tử. Nếu sách mở ở bìa, chọn Bài "+ref.number+" trong mục lục. NXB có thể yêu cầu quyền đọc.","meta"));
+ const a=node("a","Mở đúng Bài "+ref.number+" trong SGK");a.href=ref.url;a.target="_blank";a.rel="noopener noreferrer";card.append(a);
+ return card;
+}
 function sourceLink(root,volume){
  const a=node("a","Đối chiếu SGK Toán 6, Tập "+volume+" tại NXB");a.href=books[volume-1];a.target="_blank";a.rel="noopener noreferrer";
  root.append(node("p","AURA biên soạn ví dụ và bài luyện theo chủ đề, không chép bài tập nguyên văn từ SGK.","meta"),a);
@@ -118,14 +125,14 @@ function openLesson(n,index){
  const data=byNumber(n),c=chapterAt(index);if(!data||!c)return curriculum();
  const root=openPage("Bài "+n+" · "+data.title,"Chương "+c.roman+" · "+c.title,"Về Chương "+c.roman,()=>openChapter(index));
  if(!root)return;
- root.append(node("h3","1. Học xong em làm được gì?"),node("p",data.goal),node("h3","2. Cách làm và điều cần nhớ"),node("p",data.method),node("h3","3. Hai ví dụ giải từng bước"));
+ root.append(sourceCard(n),node("h3","1. Học xong em làm được gì?"),node("p",data.goal),node("h3","2. Cách làm và điều cần nhớ"),node("p",data.method),node("h3","3. Hai ví dụ giải từng bước"));
  data.examples.forEach((example,i)=>{
   const d=node("details");d.append(node("summary","Ví dụ "+(i+1)),node("p",example));root.append(d);
  });
  root.append(node("h3","4. Kiểm tra nhanh · "+data.quiz.length+" câu"),node("p","Chọn đáp án và xem giải thích ngay. Không tính điểm chính thức.","meta"));
  const slot=node("div",undefined,"guided-quiz");root.append(slot);
  window.AURA_CLASSIC_PAGE_ILLUSTRATIONS?.mountLesson(root,n,root.querySelectorAll("h3")[3]);
- runQuiz(slot,data.quiz);sourceLink(root,c.volume);
+ runQuiz(slot,data.quiz);root.append(node("p","Phần giải thích, ví dụ và câu luyện do AURA biên soạn, không phải nguyên văn SGK.","meta"));
  if(n<c.end)root.append(button("Sang Bài "+(n+1),()=>openLesson(n+1,index),false));
 }
 function review(index){
