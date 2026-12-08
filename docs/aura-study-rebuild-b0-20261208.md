@@ -26,3 +26,7 @@ Trên đúng mã Student V6, Chromium offline với phiên xác thực mô phỏ
 
 ## B1 candidate — hai tài khoản, hai tab
 Chromium cách ly mạng tái hiện trên ứng viên trước đó: hồ sơ A còn mở một tab, B bắt đầu làm bài ở tab khác, thao tác ghi muộn và đăng xuất ở tab A làm mất bản nháp đang mở của B. Bản sửa khóa tab cũ khi đổi chủ của vùng làm việc, bỏ thao tác ghi/xóa đến muộn và không ghi đè snapshot của A. Kiểm thử mới xác nhận bản nháp A/B tách riêng, A mở lại được bản nháp của mình, tab B khóa khi không còn là phiên hiện hành. Xác thực dùng dữ liệu mô phỏng; chưa kiểm tra đăng nhập thật, các thao tác đồng thời, đồng bộ nhiều thiết bị hoặc các cách ghi dữ liệu khác.
+
+## Luồng giao bài tối thiểu trong trình duyệt cách ly
+Module ứng viên cho bộ Toán 6 rút gọn phân số, 10 câu mẫu với đáp án xác định theo ước chung lớn nhất. Dùng hồ sơ mô phỏng và IndexedDB riêng: giao đúng học sinh, không tính điểm khi thiếu câu, nộp hai lần đồng thời chỉ có một bản ghi, lần gửi lại giống hệt nhận lại giấy báo cũ, nội dung khác bị từ chối. Kiểm tra Admin sở hữu bài thấy đúng điểm 9/10 sau tải lại; học sinh khác không mở được bài, Admin khác không đọc kết quả.
+Đây là thử nghiệm vòng dữ liệu, **không phải** phiên dùng trên giao diện Admin/Student hiện có, không chứng minh phân quyền máy chủ hay việc học sinh trên thiết bị khác có thể nhận bài. Chưa nối kho học liệu thật. Không coi B2/B3 đã hoàn thành.

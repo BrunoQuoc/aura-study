@@ -101,7 +101,36 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}
   });
   assert.equal(resumed,'draft-a');
   assert.equal(await b.evaluate(()=>AURA_STUDENT_ONE_LOGIN_V5.isReady()),false);
+  const pilot=fs.readFileSync(__dirname+'/../pilot/assignment-flow.mjs','utf8')
+    .replace(/^export function /gm,'function ');
+  for(const page of [a,b]) {
+   await page.addScriptTag({content:pilot+'\nwindow.pilot={openPilotDb,assign,readAssignment,submit,readAdminResult};'});
+   await page.evaluate(async()=>{window.pilotDB=await pilot.openPilotDb()});
+  }
+  const admin={role:'ADMIN',id:'admin-fixture'}, student={role:'STUDENT',id:'learner-fixture-a'};
+  const unrelated={role:'STUDENT',id:'learner-fixture-b'}, outsideAdmin={role:'ADMIN',id:'admin-other'};
+  const assignmentId='fraction-pilot-1';
+  await a.evaluate(([admin,assignmentId,student])=>pilot.assign(pilotDB,admin,assignmentId,student.id),[admin,assignmentId,student]);
+  const exercise=await b.evaluate(([student,assignmentId])=>pilot.readAssignment(pilotDB,student,assignmentId),[student,assignmentId]);
+  assert.equal(exercise.questions.length,10);
+  await assert.rejects(b.evaluate(([unrelated,assignmentId])=>pilot.readAssignment(pilotDB,unrelated,assignmentId),[unrelated,assignmentId]),/NOT_ASSIGNED/);
+  assert.equal(await a.evaluate(([admin,assignmentId])=>pilot.readAdminResult(pilotDB,admin,assignmentId),[admin,assignmentId]),null);
+  const answers=Object.fromEntries(['3/4','2/3','2/3','2/5','3/4','3/5','3/4','3/5','4/11','1/2'].map((v,i)=>['frac-'+(i+1),v]));
+  await assert.rejects(b.evaluate(([student,assignmentId])=>pilot.submit(pilotDB,student,assignmentId,{}),[student,assignmentId]),/INCOMPLETE_ANSWERS/);
+  const submitted=await Promise.all([a,b].map(page=>page.evaluate(([student,assignmentId,answers])=>pilot.submit(pilotDB,student,assignmentId,answers),[student,assignmentId,answers])));
+  assert.equal(submitted.filter(x=>!x.replayed).length,1);
+  assert.equal(submitted.filter(x=>x.replayed).length,1);
+  for(const x of submitted){assert.equal(x.correct,9);assert.equal(x.total,10);assert.equal(x.learnerId,student.id)}
+  await assert.rejects(b.evaluate(([student,assignmentId,answers])=>pilot.submit(pilotDB,student,assignmentId,{...answers,'frac-10':'2/3'}),[student,assignmentId,answers]),/SUBMISSION_CONFLICT/);
+  await assert.rejects(a.evaluate(([outsideAdmin,assignmentId])=>pilot.readAdminResult(pilotDB,outsideAdmin,assignmentId),[outsideAdmin,assignmentId]),/NOT_OWNER/);
+  await a.reload();
+  await a.addScriptTag({content:pilot+'\nwindow.pilot={openPilotDb,readAdminResult};'});
+  const report=await a.evaluate(async([admin,assignmentId])=>{
+   const db=await pilot.openPilotDb();
+   try{return await pilot.readAdminResult(db,admin,assignmentId)}finally{db.close()}
+  },[admin,assignmentId]);
+  assert.deepEqual(report,{assignmentId,learnerId:student.id,correct:9,total:10});
   assert.deepEqual(attempted,[]);
-  console.log(JSON.stringify({browser:browser.version(),run:'native-capability-preflight',ns:fs.readlinkSync('/proc/self/ns/net'),network:fs.readFileSync('/proc/net/dev','utf8').split('\n').slice(2).filter(x=>x.includes(':')).map(x=>x.split(':')[0].trim()),...f,tabCount:2,lockRequests:'PASS',indexedDBAcrossTabsAndReload:'PASS',httpAttempts:attempted.length,scopedBackupAndDryRun:'PASS',wrongLearnerBlocked:restore.wrongLearnerBlocked,logoutPreservesDraft:'PASS',separateLearnersAcrossTwoTabs:'PASS'}));
+  console.log(JSON.stringify({browser:browser.version(),run:'native-capability-preflight',ns:fs.readlinkSync('/proc/self/ns/net'),network:fs.readFileSync('/proc/net/dev','utf8').split('\n').slice(2).filter(x=>x.includes(':')).map(x=>x.split(':')[0].trim()),...f,tabCount:2,lockRequests:'PASS',indexedDBAcrossTabsAndReload:'PASS',httpAttempts:attempted.length,scopedBackupAndDryRun:'PASS',wrongLearnerBlocked:restore.wrongLearnerBlocked,logoutPreservesDraft:'PASS',separateLearnersAcrossTwoTabs:'PASS',pilotAssignmentResult:'PASS',parallelSubmitReceipts:submitted.filter(x=>!x.replayed).length}));
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
