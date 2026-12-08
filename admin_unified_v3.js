@@ -66,6 +66,7 @@ function header(eyebrow,title,lead,actions=""){
  (actions?'<div class="av3-header-actions">'+actions+'</div>':'')+'</div>';
 }
 function shell(title){
+ if(state.view!=="settings")return '<div class="av3">'+title;
  return '<div class="av3">'+title+
  '<div class="av3-connect" role="status">'+loadingInfo()+
  ' <a href="./aura-admin.html" class="av3-auth-link">Kết nối Admin</a>'+
