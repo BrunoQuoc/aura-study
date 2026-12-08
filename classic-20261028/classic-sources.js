@@ -54,12 +54,20 @@ function boot(){
  }
  function shelf(panel){
   panel.append(make("h3","SGK lớp 6 · Kết nối tri thức"),make("p","Danh mục nguồn NXB đã đăng ký. Nếu trang đọc không mở, xem trang giới thiệu chính thức phía dưới.","meta"));
-  for(const s of catalog){const row=make("p");row.append(link(s.title+" · NXB Giáo dục Việt Nam",s.url));panel.append(row)}
+  for(const s of catalog){const row=make("p",null,"classic-source-row");row.append(link(s.title+" · NXB Giáo dục Việt Nam",s.url));panel.append(row)}
   panel.append(link("Trang giới thiệu chính thức của NXB",publisher));
  }
  async function show(notice=""){
-  const panel=make("section",null,"card");const info=make("p",notice,"meta");info.setAttribute("role","status");
+  const panel=make("section",null,"card classic-workspace");const info=make("p",notice,"meta");info.setAttribute("role","status");
   panel.append(make("h2",isAdmin?"Kho dữ liệu & Soạn học liệu":"SGK lớp 6 và Học liệu"),action("Về trang chủ",()=>window.home()),info);
+  if(isAdmin){
+   const steps=make("nav",null,"classic-quick-guide");steps.setAttribute("aria-label","Các bước soạn học liệu");
+   [["Nhận PDF","classic-intake"],["Tạo bản nháp","classic-compose"],["Soạn & phát hành","classic-publish"]].forEach(([name,id])=>{
+    const a=make("a",name);a.href="#"+id;
+    a.addEventListener("click",event=>{event.preventDefault();const target=panel.querySelector("#"+id);target?.scrollIntoView({block:"start"});target?.focus({preventScroll:true})});
+    steps.append(a);
+   });panel.append(steps);
+  }
   shelf(panel);app.replaceChildren(panel);
   if(isAdmin)await inbox(panel,info);else{
    const rows=(await read("drafts")).filter(r=>r.state==="PUBLISHED"&&r.kind!=="exam");
@@ -68,8 +76,9 @@ function boot(){
    for(const row of rows){const details=make("details");const body=make("p",row.body);body.style.whiteSpace="pre-wrap";details.append(make("summary",row.title),make("p","Nguồn tham chiếu: "+row.sourceTitle,"meta"),body);panel.append(details)}
   }
  }
+ function step(text,id){const heading=make("h3",text);heading.id=id;heading.tabIndex=-1;return heading}
  async function inbox(panel,info){
-  panel.append(make("h3","1. Nhận tài liệu"),make("p","Tệp PDF tối đa 15 MB, lưu riêng trên trình duyệt này. Chưa đọc chữ hoặc hình để tự soạn bài.","meta"));
+  panel.append(step("1. Nhận tài liệu","classic-intake"),make("p","Tệp PDF tối đa 15 MB, lưu riêng trên trình duyệt này. Chưa đọc chữ hoặc hình để tự soạn bài.","meta"));
   const file=field(make("input"),"Tệp PDF đầu vào");file.type="file";file.accept=".pdf,application/pdf";
   const title=field(make("input"),"Tên tài liệu");title.placeholder="Tên tài liệu (không bắt buộc)";title.maxLength=120;
   panel.append(file,title,action("Lưu PDF vào kho",async()=>{
@@ -94,13 +103,13 @@ function boot(){
   const type=field(make("select"),"Loại học liệu");
   for(const [id,label] of Object.entries(types)){const entry=make("option",label);entry.value=id;type.append(entry)}
   const name=field(make("input"),"Tên bản nháp");name.placeholder="Ví dụ: Rút gọn phân số";name.maxLength=120;
-  panel.append(make("h3","2. Tạo bản nháp từ nguồn"),source,type,name,action("Tạo khung bản nháp",async()=>{
+  panel.append(step("2. Tạo bản nháp từ nguồn","classic-compose"),source,type,name,action("Tạo khung bản nháp",async()=>{
    const s=sources.find(x=>x.id===source.value);
    if(!s||name.value.trim().length<2)throw Error("Nhập tên bản nháp.");
    await save("drafts",{id:crypto.randomUUID(),sourceId:s.id,sourceTitle:s.title,kind:type.value,title:name.value.trim(),body:templates[type.value],state:"DRAFT"});
    await show("Đã tạo khung có nguồn tham chiếu, chưa sinh nội dung tự động.");
   }));
-  panel.append(make("h3","3. Soạn và phát hành"));
+  panel.append(step("3. Soạn và phát hành","classic-publish"));
   for(const row of await read("drafts")){
    const detail=make("details");const summary=make("summary",types[row.kind]+" · "+row.title+(row.state==="PUBLISHED"?" · Đã xuất bản":" · Bản nháp"));
    const body=field(make("textarea"),"Nội dung "+row.title);body.rows=7;body.maxLength=12000;body.style.width="100%";body.value=row.body;
@@ -125,7 +134,14 @@ function boot(){
   if(app.querySelector("#classic-source-entry"))return;
   const box=make("section",null,"card");box.id="classic-source-entry";
   const info=make("p","","meta");info.setAttribute("role","status");
-  box.append(action(isAdmin?"Kho dữ liệu & Soạn học liệu":"Mở SGK lớp 6",()=>show()),info);app.append(box);
+  box.append(make("h2",isAdmin?"Kho học liệu":"Sách giáo khoa"),
+   make("p",isAdmin?"Nhận PDF, soạn bài, rồi chọn phần cho học sinh xem.":"Mở sách của nhà xuất bản và bài học Admin đã gửi.","meta"),
+   action(isAdmin?"Kho dữ liệu & Soạn học liệu":"Mở SGK lớp 6",()=>show()),info);
+  const group=make("div",null,"classic-tools"), assignment=app.querySelector("#classic-assignment-entry");
+  const anchor=Array.from(app.children).find(c=>c!==assignment);
+  if(assignment)group.append(assignment);
+  group.append(box);
+  if(anchor)anchor.after(group);else app.prepend(group);
  }
  const base=window.home;
  window.home=function(...args){const result=base.apply(this,args);mount();return result};

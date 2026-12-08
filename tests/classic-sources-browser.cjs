@@ -17,6 +17,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await admin.goto(base+'admin-direct.html');
   await admin.getByRole('button',{name:'Kho dữ liệu & Soạn học liệu'}).click();
   await admin.getByRole('link',{name:/Toán 6 · Tập 1/}).waitFor();
+  await admin.getByRole('link',{name:'Tạo bản nháp',exact:true}).click();
+  assert.equal(await admin.evaluate(()=>document.activeElement.id),'classic-compose');
   await admin.getByLabel('Tệp PDF đầu vào').setInputFiles({name:'test.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 synthetic fixture')});
   await admin.getByLabel('Tên tài liệu').fill('Nguồn kiểm thử');
   await admin.getByRole('button',{name:'Lưu PDF vào kho'}).click();

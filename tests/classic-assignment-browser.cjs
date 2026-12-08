@@ -36,7 +36,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await open(student,'Học sinh A');
   await student.getByRole('button',{name:'Rút gọn phân số · Bài 1'}).click();
   const values=['3/4','2/3','2/3','2/5','3/4','3/5','3/4','3/5','4/11','2/3'];
+  await student.getByText('Đã điền 0/10 câu',{exact:true}).waitFor();
+  await student.getByText('Cần gợi ý cách làm?',{exact:true}).click();
+  await student.getByText(/Ví dụ: chia cả tử/).waitFor();
   await student.getByLabel('Câu 1',{exact:true}).fill(values[0]);
+  await student.getByText('Đã điền 1/10 câu',{exact:true}).waitFor();
+  await student.getByText('Đã lưu nháp trên trình duyệt này.',{exact:true}).waitFor();
   await student.waitForTimeout(160);
   await open(student,'Học sinh A');
   await student.getByRole('button',{name:'Rút gọn phân số · Bài 1'}).click();
