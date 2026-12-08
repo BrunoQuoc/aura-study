@@ -1,6 +1,6 @@
 const catalog=[
- {id:"m6-kntt-1",title:"Toán 6 · Tập 1",url:"https://taphuan.nxbgd.vn/tap-huan/doc-sach/sgk-toan-6-tap-mot.4699854777"},
- {id:"m6-kntt-2",title:"Toán 6 · Tập 2",url:"https://taphuan.nxbgd.vn/tap-huan/doc-sach/sgk-toan-6-tap-hai.4699864675"},
+ {id:"m6-kntt-1",title:"Toán 6 · Tập 1",url:"https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/shs-toan-tap-1.4491546839"},
+ {id:"m6-kntt-2",title:"Toán 6 · Tập 2",url:"https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/shs-toan-tap-2.4491552782"},
 ];
 const publisher="https://www.nxbgd.vn/bai-viet/gioi-thieu-sach-giao-khoa-lop-6-bo-sach-ket-noi-tri-thuc-voi-cuoc-song";
 const templates={
@@ -85,6 +85,7 @@ function boot(){
   }
   if(!isAdmin||mode==="all"||mode==="library")shelf(panel);
   app.replaceChildren(panel);
+  if(isAdmin&&mode==="lessons")window.AURA_GUIDED_MATH6?.mount(panel);
   if(isAdmin)await inbox(panel,mode,sourceId);else{
    const rows=(await read("drafts")).filter(r=>r.state==="PUBLISHED"&&r.kind!=="exam");
    panel.append(make("h3","Học liệu đã xuất bản trên máy này"));

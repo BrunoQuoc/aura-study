@@ -45,3 +45,15 @@ body:is(.student-shell,.admin-shell) .aura-role{border:1px solid #718ad750;borde
  body:is(.student-shell,.admin-shell) .mobilebar button{min-height:44px;min-width:0;justify-content:center;padding-left:1px;padding-right:1px}
  body:is(.student-shell,.admin-shell) .mobilebar small{white-space:normal;overflow-wrap:anywhere}
 }
+.guided-bars{max-width:26rem;margin:.4rem 0 .7rem}
+.guided-bars p{margin:.35rem 0 .2rem}
+.guided-bar{display:flex;border:1px solid #6b82a0;border-radius:.3rem;overflow:hidden}
+.guided-bar span{display:block;flex:1;height:1.5rem;background:#edf3fb}
+.guided-bar span+span{border-left:1px solid #6b82a0}
+.guided-bar span.filled{background:#4784d2}
+.guided-quiz{max-width:42rem;border:1px solid #7890a466;padding:.7rem;border-radius:.6rem}
+.guided-quiz fieldset{min-width:0;border:0;padding:0;margin:0 0 .5rem}
+.guided-quiz legend{font-weight:750;margin-bottom:.35rem}
+.guided-choice{display:flex;align-items:center;gap:.55rem;min-height:44px;padding:0 .45rem;margin:.25rem 0;border:1px solid #7890a466;border-radius:.4rem;cursor:pointer}
+#app .guided-choice input{min-height:initial;margin:.25rem;accent-color:#2477b8}
+.guided-choice:focus-within{outline:2px solid #3ba6d6;outline-offset:1px}
