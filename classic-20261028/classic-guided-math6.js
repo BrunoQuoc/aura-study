@@ -1,9 +1,11 @@
+import {books,chapters,byNumber,chapterAt,numbers} from "./classic-math6-curriculum.js";
 /* Original AURA teaching content aligned to the publisher's Toán 6, Tập 2, Bài 23. */
 const source="https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/shs-toan-tap-2.4491552782";
 const examples=[
  ["Ví dụ 1 · Chia thanh gỗ", "Đánh dấu 2 trong 3 phần bằng nhau của một thanh gỗ. Chia đôi mỗi phần: thanh gỗ có 6 phần, trong đó 4 phần được đánh dấu. Vùng đánh dấu vẫn như cũ: 2/3 = 4/6."],
  ["Ví dụ 2 · Rút gọn 18/30", "18 và 30 cùng chia hết cho 6. Tử mới: 18 ÷ 6 = 3. Mẫu mới: 30 ÷ 6 = 5. Vậy 18/30 = 3/5. Vì 3 và 5 không còn ước chung lớn hơn 1, ta dừng."],
  ["Ví dụ 3 · Phân số có dấu âm", "Với 15/(−35), đưa dấu âm lên tử để mẫu dương: (−15)/35. Chia cả tử và mẫu cho 5, được (−3)/7. Dấu âm vẫn còn vì chỉ có một dấu âm ban đầu."],
+ ["Ví dụ 4 · Kiểm tra hai phân số bằng nhân chéo", "Xét 7/12 và 14/24. Tính 7 × 24 = 168 và 12 × 14 = 168. Hai tích bằng nhau, vậy hai phân số bằng nhau. Nếu hai tích khác nhau thì hai phân số không bằng nhau."],
 ];
 const quiz=[
  {prompt:"Phân số nào bằng 3/5?",options:["6/10","6/5","3/10"],answer:0,note:"Nhân cả tử và mẫu của 3/5 với 2 thì được 6/10."},
@@ -23,32 +25,36 @@ function bars(){
   out.append(label,line);
  }return out;
 }
-function lesson(){
+function previous(){return window.AURA_ADMIN_LESSONS?window.AURA_ADMIN_LESSONS():window.lessons()}
+function lesson(back=previous){
  const app=document.getElementById("app");if(!app)return;
  const root=node("section",undefined,"card classic-workspace guided-lesson");
  const heading=node("h2","Phân số bằng nhau và rút gọn");heading.tabIndex=-1;
  const lead=node("p","Học xong, em có thể nhận ra hai phân số bằng nhau, rút gọn và giải thích vì sao giá trị không đổi.");
  const cite=node("a","Xem SGK Toán 6, Tập 2 tại nhà xuất bản");cite.href=source;cite.target="_blank";cite.rel="noopener noreferrer";
  root.append(
-  button("Về danh sách bài học",()=>window.AURA_ADMIN_LESSONS?window.AURA_ADMIN_LESSONS():window.lessons(),false),
+  button("Về danh sách bài học",back,false),
   node("p","TOÁN 6 · CHƯƠNG PHÂN SỐ · BÀI GIẢNG AURA BIÊN SOẠN","meta"),
   heading,lead,
   node("h3","1. Nhìn hình trước"),
   bars(),node("p","Hai thanh dài bằng nhau. Phần tô ở cả hai thanh cũng dài bằng nhau dù số miếng khác nhau."),
   node("h3","2. Nhớ quy tắc"),
-  node("p","Nhân cả tử và mẫu với cùng một số khác 0 thì giá trị phân số không đổi. Khi rút gọn, chia cả tử và mẫu cho cùng một ước chung lớn hơn 1. Chỉ chia tử hoặc chỉ chia mẫu sẽ làm đổi giá trị."),
+  node("p","Phân số a/b có tử a và mẫu b là các số nguyên, mẫu b không được bằng 0. Với hai mẫu khác 0, hai phân số bằng nhau khi hai tích chéo bằng nhau. Nhân cả tử và mẫu với cùng một số khác 0 thì giá trị phân số không đổi. Khi rút gọn, chia cả tử và mẫu cho cùng một ước chung lớn hơn 1. Chỉ chia tử hoặc chỉ chia mẫu sẽ làm đổi giá trị."),
   node("h3","3. Xem ví dụ từng bước")
  );
  for(const [title,text] of examples){const d=node("details");d.append(node("summary",title),node("p",text));root.append(d)}
  root.append(node("h3","4. Kiểm tra nhanh · 5 câu"),node("p","Chọn đáp án rồi bấm kiểm tra để xem lời giải. Đây là luyện tập, không tính điểm chính thức.","meta"));
  const slot=node("div",undefined,"guided-quiz");root.append(slot, node("p","Tham chiếu chương Phân số, trọng tâm Bài 23. Ví dụ và câu hỏi do AURA biên soạn, không chép bài SGK.","meta"),cite);
  app.replaceChildren(root);heading.focus();
+ runQuiz(slot,quiz);
+}
+function runQuiz(slot,quiz){
  let index=0, correct=0;
  const draw=(focus=false)=>{
   slot.replaceChildren();
   if(index===quiz.length){
    const score=node("h4","Em làm đúng "+correct+"/"+quiz.length+" câu");score.tabIndex=-1;
-   slot.append(score,node("p",correct===quiz.length?"Em đã nắm được các bước rút gọn.":"Nếu còn nhầm, hãy xem Ví dụ 2 lại rồi làm thử lần nữa."),button("Làm lại 5 câu",()=>{index=0;correct=0;draw(true)}));score.focus();return;
+   slot.append(score,node("p",correct===quiz.length?"Em đã trả lời đúng tất cả câu luyện.":"Em có thể xem lại phần giải thích rồi làm thử lần nữa."),button("Làm lại "+quiz.length+" câu",()=>{index=0;correct=0;draw(true)}));score.focus();return;
   }
   const q=quiz[index],title=node("p","Câu "+(index+1)+"/"+quiz.length,"meta");title.tabIndex=-1;
   const set=node("fieldset");set.append(node("legend",q.prompt));
@@ -70,16 +76,85 @@ function lesson(){
  };
  draw();
 }
+function openPage(title,subtitle,backLabel,back){
+ const app=document.getElementById("app");if(!app)return null;
+ const root=node("section",undefined,"card classic-workspace guided-lesson");
+ const h=node("h2",title);h.tabIndex=-1;
+ root.append(button(backLabel,back,false),h,node("p",subtitle,"meta"));
+ app.replaceChildren(root);h.focus();return root;
+}
+function sourceLink(root,volume){
+ const a=node("a","Đối chiếu SGK Toán 6, Tập "+volume+" tại NXB");a.href=books[volume-1];a.target="_blank";a.rel="noopener noreferrer";
+ root.append(node("p","AURA biên soạn ví dụ và bài luyện theo chủ đề, không chép bài tập nguyên văn từ SGK.","meta"),a);
+}
+function curriculum(){
+ const root=openPage("Toán 6 theo chương","Kết nối tri thức · 2 tập · 9 chương · 43 bài có đánh số","Về mục Bài học",previous);
+ if(!root)return;
+ for(let v=1;v<=2;v++){
+  root.append(node("h3","Tập "+v));
+  const list=node("div",undefined,"guided-chapter-grid");
+  chapters.forEach((c,i)=>{if(c.volume===v){
+   const card=node("div",undefined,"guided-chapter-card");
+   card.append(button("Chương "+c.roman+" · "+c.title,()=>openChapter(i),false),node("p",numbers(c).length+" bài · Bài "+c.start+" đến "+c.end,"meta"));list.append(card);
+  }});
+  root.append(list);sourceLink(root,v);
+ }
+}
+function openChapter(index){
+ const c=chapterAt(index);if(!c)return curriculum();
+ const root=openPage("Chương "+c.roman+" · "+c.title,"Toán 6 · Tập "+c.volume+" · Chọn bài theo thứ tự trong sách","Về danh sách chương",curriculum);
+ if(!root)return;
+ const list=node("div",undefined,"guided-chapter-grid");
+ for(const n of numbers(c)){
+  const title=n===23?"Phân số bằng nhau và rút gọn":byNumber(n).title;
+  const panel=node("div",undefined,"guided-chapter-card");panel.append(button("Bài "+n+" · "+title,()=>openLesson(n,index),false));list.append(panel);
+ }
+ root.append(list,button("Ôn chương "+c.roman,()=>review(index)));
+ sourceLink(root,c.volume);
+}
+function openLesson(n,index){
+ if(n===23)return lesson(()=>openChapter(index));
+ const data=byNumber(n),c=chapterAt(index);if(!data||!c)return curriculum();
+ const root=openPage("Bài "+n+" · "+data.title,"Chương "+c.roman+" · "+c.title,"Về Chương "+c.roman,()=>openChapter(index));
+ if(!root)return;
+ root.append(node("h3","1. Học xong em làm được gì?"),node("p",data.goal),node("h3","2. Cách làm và điều cần nhớ"),node("p",data.method),node("h3","3. Hai ví dụ giải từng bước"));
+ data.examples.forEach((example,i)=>{
+  const d=node("details");d.append(node("summary","Ví dụ "+(i+1)),node("p",example));root.append(d);
+ });
+ root.append(node("h3","4. Kiểm tra nhanh · "+data.quiz.length+" câu"),node("p","Chọn đáp án và xem giải thích ngay. Không tính điểm chính thức.","meta"));
+ const slot=node("div",undefined,"guided-quiz");root.append(slot);
+ runQuiz(slot,data.quiz);sourceLink(root,c.volume);
+ if(n<c.end)root.append(button("Sang Bài "+(n+1),()=>openLesson(n+1,index),false));
+}
+function review(index){
+ const c=chapterAt(index);if(!c)return;
+ const root=openPage("Ôn chương "+c.roman,"Mỗi bài trong chương góp một câu luyện. Đây là bộ câu hỏi do AURA biên soạn.","Về Chương "+c.roman,()=>openChapter(index));
+ if(!root)return;
+ const slot=node("div",undefined,"guided-quiz");
+ root.append(slot);
+ runQuiz(slot,numbers(c).map(n=>n===23?quiz[0]:byNumber(n).quiz[0]));
+ sourceLink(root,c.volume);
+}
 function mount(target){
  if(!target||target.querySelector("#guided-math6-entry"))return;
  const entry=node("section",undefined,"card classic-workspace guided-entry");entry.id="guided-math6-entry";
- entry.append(node("h3","Bài giảng AURA · Toán 6"),node("p","Phân số bằng nhau và rút gọn · Ba ví dụ, năm câu luyện.","meta"),button("Học bài Phân số",lesson));
+ entry.append(node("h3","Bài giảng AURA · Toán 6"),node("p","Chọn tập và chương, học từng bài rồi làm bài kiểm tra ngắn.","meta"),button("Toán 6 theo chương",curriculum),button("Học bài Phân số",()=>lesson(),false));
  target.prepend(entry);
 }
 if(window.AURA_CLASSIC_READY){
  window.AURA_GUIDED_MATH6={mount};
  if(document.body.classList.contains("student-shell")&&typeof window.lessons==="function"){
   const base=window.lessons;window.lessons=function(...args){const result=base.apply(this,args);mount(document.getElementById("app"));return result};
-  if(location.hash==="#bai-giang-phan-so")lesson();
+  const openHash=()=>{
+   if(location.hash==="#bai-giang-phan-so")lesson();
+   else if(location.hash==="#toan6-theo-chuong")curriculum();
+   else{
+    const m=location.hash.match(/^#toan6-bai-(\d+)$/);
+    if(m){const n=Number(m[1]);const i=chapters.findIndex(c=>n>=c.start&&n<=c.end);if(i>=0)openLesson(n,i)}
+   }
+  };
+  const afterLoad=()=>requestAnimationFrame(openHash);
+  if(document.readyState==="complete")afterLoad();else window.addEventListener("load",afterLoad,{once:true});
+  window.addEventListener("hashchange",openHash);
  }
 }

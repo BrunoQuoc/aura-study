@@ -57,3 +57,7 @@ body:is(.student-shell,.admin-shell) .aura-role{border:1px solid #718ad750;borde
 .guided-choice{display:flex;align-items:center;gap:.55rem;min-height:44px;padding:0 .45rem;margin:.25rem 0;border:1px solid #7890a466;border-radius:.4rem;cursor:pointer}
 #app .guided-choice input{min-height:initial;margin:.25rem;accent-color:#2477b8}
 .guided-choice:focus-within{outline:2px solid #3ba6d6;outline-offset:1px}
+.guided-chapter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.55rem;margin:.45rem 0 .8rem}
+.guided-chapter-card{border:1px solid #7890a455;border-radius:.55rem;padding:.3rem .55rem;min-width:0}
+#app .guided-chapter-card .btn{display:block;width:100%;margin:.15rem 0;text-align:left}
+.guided-chapter-card .meta{margin:.15rem 0}
