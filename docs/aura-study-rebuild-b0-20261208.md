@@ -23,3 +23,6 @@ Chromium 143 headless trong Linux network namespace chỉ có loopback, browser 
 
 ## B1 candidate — logout
 Trên đúng mã Student V6, Chromium offline với phiên xác thực mô phỏng tái hiện lỗi: logout lưu nháp, xóa khóa phiên, rồi ghi đè snapshot bằng dữ liệu trống. Bản sửa ứng viên không chụp snapshot lần thứ hai. Kiểm thử native xác nhận nháp vẫn còn trong snapshot, không còn trong màn làm bài đã khóa và phiên Student đã đóng. Chưa nghiệm thu logout nhiều tab, đăng nhập lại với máy chủ thật hoặc đồng bộ.
+
+## B1 candidate — hai tài khoản, hai tab
+Chromium cách ly mạng tái hiện trên ứng viên trước đó: hồ sơ A còn mở một tab, B bắt đầu làm bài ở tab khác, thao tác ghi muộn và đăng xuất ở tab A làm mất bản nháp đang mở của B. Bản sửa khóa tab cũ khi đổi chủ của vùng làm việc, bỏ thao tác ghi/xóa đến muộn và không ghi đè snapshot của A. Kiểm thử mới xác nhận bản nháp A/B tách riêng, A mở lại được bản nháp của mình, tab B khóa khi không còn là phiên hiện hành. Xác thực dùng dữ liệu mô phỏng; chưa kiểm tra đăng nhập thật, các thao tác đồng thời, đồng bộ nhiều thiết bị hoặc các cách ghi dữ liệu khác.

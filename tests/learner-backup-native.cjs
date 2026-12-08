@@ -67,7 +67,41 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}
             cleared:localStorage.getItem('aura_generated_draft')===null,ready:AURA_STUDENT_ONE_LOGIN_V5.isReady()};
   },learner);
   assert.deepEqual(afterLogout,{draft:'fixture-draft',cleared:true,ready:false});
+  const second='00000000-0000-4000-8000-000000000008';
+  const runtime=fs.readFileSync(__dirname+'/../student_cloud_access_v5.js','utf8');
+  await a.evaluate(async()=>{
+    await AURA_STUDENT_ONE_LOGIN_V5.verify(true);
+    localStorage.setItem('aura_generated_draft','draft-a');
+  });
+  await b.evaluate(second=>{
+    document.body.classList.add('student-shell');
+    window.AURA_LEGACY_CLOUD_STUDENT={getToken:async()=> 'synthetic-token-b'};
+    window.fetch=async()=>({ok:true,status:200,
+      json:async()=>({role:'STUDENT',paired:true,staging_only:true,learner_id:second,name:'Synthetic B'})});
+  },second);
+  await b.addScriptTag({content:runtime});
+  await b.evaluate(async()=>{
+    if(!await AURA_STUDENT_ONE_LOGIN_V5.verify())throw Error('Missing B');
+    localStorage.setItem('aura_generated_draft','draft-b');
+  });
+  const staleA=await a.evaluate(()=>{
+    const ready=AURA_STUDENT_ONE_LOGIN_V5.isReady();
+    localStorage.setItem('aura_generated_draft','delayed-a');
+    AURA_STUDENT_ONE_LOGIN_V5.lock('Old tab tries to log out');
+    return ready;
+  });
+  const check=await b.evaluate(([learner,second])=>{
+    const read=id=>JSON.parse(localStorage.getItem('aura_cloud_learning_v5:'+id))?.data.aura_generated_draft;
+    return {visible:localStorage.getItem('aura_generated_draft'),owner:localStorage.getItem('aura_cloud_active_learner_v5'),a:read(learner),b:read(second)};
+  },[learner,second]);
+  assert.deepEqual({staleA,...check},{staleA:false,visible:'draft-b',owner:second,a:'draft-a',b:'draft-b'});
+  const resumed=await a.evaluate(async()=>{
+    if(!await AURA_STUDENT_ONE_LOGIN_V5.verify(true))throw Error('Could not resume A');
+    return localStorage.getItem('aura_generated_draft');
+  });
+  assert.equal(resumed,'draft-a');
+  assert.equal(await b.evaluate(()=>AURA_STUDENT_ONE_LOGIN_V5.isReady()),false);
   assert.deepEqual(attempted,[]);
-  console.log(JSON.stringify({browser:browser.version(),run:'native-capability-preflight',ns:fs.readlinkSync('/proc/self/ns/net'),network:fs.readFileSync('/proc/net/dev','utf8').split('\n').slice(2).filter(x=>x.includes(':')).map(x=>x.split(':')[0].trim()),...f,tabCount:2,lockRequests:'PASS',indexedDBAcrossTabsAndReload:'PASS',httpAttempts:attempted.length,scopedBackupAndDryRun:'PASS',wrongLearnerBlocked:restore.wrongLearnerBlocked,logoutPreservesDraft:'PASS'}));
+  console.log(JSON.stringify({browser:browser.version(),run:'native-capability-preflight',ns:fs.readlinkSync('/proc/self/ns/net'),network:fs.readFileSync('/proc/net/dev','utf8').split('\n').slice(2).filter(x=>x.includes(':')).map(x=>x.split(':')[0].trim()),...f,tabCount:2,lockRequests:'PASS',indexedDBAcrossTabsAndReload:'PASS',httpAttempts:attempted.length,scopedBackupAndDryRun:'PASS',wrongLearnerBlocked:restore.wrongLearnerBlocked,logoutPreservesDraft:'PASS',separateLearnersAcrossTwoTabs:'PASS'}));
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
