@@ -1,0 +1,50 @@
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN,args:['--disable-background-networking','--no-proxy-server']});
+ try{
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errs=[];
+  await ctx.route('**/*',async r=>{
+   const u=new URL(r.request().url()); assert.equal(u.origin,'https://classic-flow.test');
+   const f=path.resolve(__dirname,'..','.'+u.pathname);
+   if(!f.startsWith(path.resolve(__dirname,'../classic-20261028')+'/')||!fs.existsSync(f))return r.fulfill({status:404});
+   return r.fulfill(f.endsWith('.mjs')?{path:f,contentType:'text/javascript'}:{path:f});
+  });
+  const [admin,student,second]=await Promise.all([ctx.newPage(),ctx.newPage(),ctx.newPage()]);
+  for(const p of [admin,student,second])p.on('pageerror',e=>errs.push(e.message));
+  const base='https://classic-flow.test/classic-20261028/';
+  await admin.goto(base+'admin-direct.html');
+  await admin.getByRole('button',{name:'Kho dữ liệu & Soạn học liệu'}).click();
+  await admin.getByRole('link',{name:/Toán 6 · Tập 1/}).waitFor();
+  await admin.getByLabel('Tệp PDF đầu vào').setInputFiles({name:'test.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 synthetic fixture')});
+  await admin.getByLabel('Tên tài liệu').fill('Nguồn kiểm thử');
+  await admin.getByRole('button',{name:'Lưu PDF vào kho'}).click();
+  await admin.getByText('Đã lưu PDF; chưa đưa cho học sinh.',{exact:true}).waitFor();
+  await admin.getByLabel('Tệp PDF đầu vào').setInputFiles({name:'duplicate.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 synthetic fixture')});
+  await admin.getByRole('button',{name:'Lưu PDF vào kho'}).click();
+  await admin.getByText('Tài liệu này đã có trong kho.',{exact:true}).waitFor();
+  await admin.getByLabel('Nguồn soạn bài').selectOption({label:'Nguồn kiểm thử'});
+  await admin.getByLabel('Tên bản nháp').fill('Bài phân số mẫu');
+  await admin.getByRole('button',{name:'Tạo khung bản nháp'}).click();
+  await admin.getByText("Bài học · Bài phân số mẫu · Bản nháp",{exact:true}).click();
+  await admin.getByRole('button',{name:'Xuất bản cho Student'}).click();
+  await admin.getByText('Cần soạn nội dung trước khi xuất bản.',{exact:true}).waitFor();
+  await admin.getByLabel('Nội dung Bài phân số mẫu').fill('Chia tử và mẫu cho cùng một ước chung. Ví dụ 6/8 = 3/4.');
+  await admin.getByRole('button',{name:'Xuất bản cho Student'}).click();
+  await admin.getByText('Đã xuất bản trên trình duyệt này.',{exact:true}).waitFor();
+  await admin.getByLabel('Loại học liệu').selectOption('exam');
+  await admin.getByLabel('Tên bản nháp').fill('Đề kiểm tra riêng');
+  await admin.getByRole('button',{name:'Tạo khung bản nháp'}).click();
+  await admin.getByText('Đề kiểm tra · Đề kiểm tra riêng · Bản nháp',{exact:true}).waitFor();
+  await student.goto(base+'student-direct.html');
+  await student.getByRole('button',{name:'Mở SGK lớp 6'}).click();
+  await student.getByRole('link',{name:/Toán 6 · Tập 2/}).waitFor();
+  await student.getByText('Bài phân số mẫu',{exact:true}).click();
+  await student.getByText(/Chia tử và mẫu/).waitFor();
+  assert.equal(await student.getByText('Đề kiểm tra riêng').count(),0);
+  assert.equal(await student.getByRole('button',{name:'Tải lại PDF gốc'}).count(),0);
+  assert.deepEqual(errs,[]);
+  console.log('PASS: PDF intake and dedup, official catalog, empty template cannot publish, authored lesson visible, draft exam and original PDF excluded from Student.');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
