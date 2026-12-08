@@ -97,6 +97,7 @@ function overlay(message){
   '<span class="small">AURA STUDY · HỌC SINH</span>'+
   '<h1>Đăng nhập Student</h1>'+
   '<p>'+escape(message||"Nhập tên đăng nhập và mật khẩu do Admin tạo để bắt đầu học.")+'</p>'+
+  '<p><a href="./student-preview.html" style="display:inline-block;font-weight:700;padding:9px 0">Xem Student ngay · Không cần đăng nhập</a></p>'+
   '<form id="auraStudentPasswordFormV6" autocomplete="on">'+
   '<label for="auraStudentUsernameV6" style="display:block;margin-top:13px;font-weight:700">Tên đăng nhập</label>'+
   '<input id="auraStudentUsernameV6" type="text" name="username" required maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ví dụ: sonic6" style="width:100%;box-sizing:border-box;padding:13px;border-radius:11px;border:1px solid #d4e0ef;margin-top:7px">'+

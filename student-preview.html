@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1830">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>AURA STUDY · Student · Xem ngay</title>
+<style>
+:root{color-scheme:light;--ink:#10264c;--muted:#465f7d;--line:#d9e4f2;--blue:#144eca;--navy:#0b1830}
+*{box-sizing:border-box} body{margin:0;background:#f0f5fc;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+a{color:var(--blue)} a:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #1760d4;outline-offset:4px}
+header{background:var(--navy);color:#fff} .frame{width:min(calc(100% - 2rem),980px);margin:auto}.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem;padding:14px 0}.brand{font-size:15px;letter-spacing:.07em;font-weight:850}.tag{display:inline-block;color:#b9d6ff;border:1px solid #445e86;border-radius:99px;padding:3px 12px;font-size:13px}.login{color:#fff;font-size:14px;padding:8px 0}
+nav{display:flex;gap:.55rem;flex-wrap:wrap;padding:15px 0}nav a{display:inline-flex;align-items:center;min-height:42px;background:white;border:1px solid var(--line);border-radius:10px;padding:4px 12px;text-decoration:none;font-weight:650}
+main{padding-bottom:32px}.hero{border-radius:22px;background:#102c63;color:white;padding:clamp(20px,5vw,42px);margin:0 0 18px}.hero p{margin:0;color:#d5e5ff;max-width:44ch}.hero .eyebrow{font-size:13px;font-weight:800;letter-spacing:.09em;color:#a8caff}h1{font-size:clamp(28px,5vw,44px);line-height:1.14;margin:.35rem 0 .6rem}
+h2{font-size:23px;line-height:1.25;margin:.2rem 0 .55rem}p{margin:.2rem 0 .75rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{scroll-margin-top:1rem;border:1px solid var(--line);background:#fff;border-radius:17px;padding:clamp(16px,4vw,25px)}.hint{color:var(--muted)}summary{min-height:44px;display:list-item;padding:.6rem 0;color:var(--blue);cursor:pointer;font-weight:720}ul{padding-left:1.3rem}
+fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:bold;margin-bottom:.4rem}.option{display:block;padding:.45rem .55rem;border:1px solid var(--line);border-radius:9px;margin:.35rem 0;min-height:42px}.option small{display:none;margin-left:1.2rem;color:#833016}.option.good small{color:#14523a}.option input:checked~small{display:block}.option input{margin-right:.45rem} .foot{margin-top:18px;color:var(--muted)}
+@media(max-width:660px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="frame bar"><div><span class="brand">AURA STUDY</span> <span class="tag">Student · Xem thử</span></div><a class="login" href="./student-direct.html">Đăng nhập để lưu kết quả</a></div></header>
+<main class="frame">
+<nav aria-label="Các mục Student"><a href="#hom-nay">Hôm nay</a><a href="#on-thi">Ôn thi</a><a href="#bai-hoc">Bài học</a><a href="#luyen-nhanh">Luyện nhanh</a><a href="#ket-qua">Kết quả</a></nav>
+<section class="hero" id="hom-nay"><div class="eyebrow">HỌC TẬP LỚP 6</div><h1>Hôm nay học gì?</h1><p>Xem bài và thử làm một câu ngay. Không cần tài khoản hay cấp quyền.</p></section>
+<div class="grid">
+<section class="card" id="bai-hoc"><h2>Bài học</h2><p class="hint">Toán 6 · Rút gọn phân số</p>
+<details><summary>Mở bài học mẫu</summary><p>Chia cả tử và mẫu cho cùng một ước chung lớn hơn 1. Ví dụ: 12/18 = (12 ÷ 6)/(18 ÷ 6) = 2/3.</p><p>Kiểm tra lại: 2 và 3 không còn ước chung lớn hơn 1.</p></details></section>
+<section class="card" id="luyen-nhanh"><h2>Luyện nhanh</h2><fieldset><legend>Phân số 6/8 rút gọn thành gì?</legend>
+<label class="option"><input type="radio" name="exercise"> 2/3 <small>Chưa đúng. Thử chia cả tử và mẫu cho 2.</small></label>
+<label class="option good"><input type="radio" name="exercise"> 3/4 <small>Đúng. 6 ÷ 2 = 3 và 8 ÷ 2 = 4.</small></label>
+<label class="option"><input type="radio" name="exercise"> 4/6 <small>Chưa đúng. Rút gọn là chia tử và mẫu, không phải trừ.</small></label>
+</fieldset></section>
+<section class="card" id="on-thi"><h2>Ôn thi</h2><p class="hint">Bài luyện minh họa · Toán 6</p>
+<details><summary>Mở câu ôn tập</summary><p>Hai phân số 2/3 và 8/12 có bằng nhau không?</p><details><summary>Xem lời giải</summary><p>Có. Chia tử và mẫu của 8/12 cho 4, ta được 2/3.</p></details></details></section>
+<section class="card" id="ket-qua"><h2>Kết quả</h2><p>Chế độ xem thử không lưu câu trả lời hay điểm số.</p><a href="./student-direct.html">Đăng nhập để xem kết quả của mình</a></section>
+</div>
+<p class="foot">Bài tập minh họa, không hiển thị hồ sơ học sinh thật.</p>
+</main></body></html>
