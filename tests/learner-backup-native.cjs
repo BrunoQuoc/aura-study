@@ -1,0 +1,57 @@
+const {chromium}=require('playwright-core');
+const fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
+(async()=>{
+ const network=fs.readFileSync('/proc/net/dev','utf8').split('\n').slice(2).filter(x=>x.includes(':')).map(x=>x.split(':')[0].trim());
+ if(network.length!==1||network[0]!=='lo')throw Error('Run in a network namespace with loopback only');
+ const executablePath=process.env.CHROMIUM_BIN;
+ if(!executablePath)throw Error('Set CHROMIUM_BIN to an installed Chromium executable');
+ const browser=await chromium.launch({executablePath,args:['--disable-background-networking','--disable-sync','--no-proxy-server'],headless:true});
+ try {
+  const context=await browser.newContext({offline:true});
+  const attempted=[];
+  await context.route(/^https?:/i,async r=>{attempted.push(new URL(r.request().url()).protocol);await r.abort()});
+  const file=pathToFileURL(__dirname+'/fixtures/aura-b0-offline.html').href;
+  const [a,b]=await Promise.all([context.newPage(),context.newPage()]);
+  await Promise.all([a.goto(file),b.goto(file)]);
+  const f=await a.evaluate(()=>({secure:isSecureContext,idb:!!indexedDB,locks:!!navigator.locks,protocol:location.protocol}));
+  assert.equal(f.secure,true);assert.equal(f.idb,true);assert.equal(f.locks,true);
+  await a.evaluate(()=>navigator.locks.request('aura-b0-native',()=>{localStorage.setItem('aura-b0-check','from-a')}));
+  const shared=await b.evaluate(()=>navigator.locks.request('aura-b0-native',()=>localStorage.getItem('aura-b0-check')));
+  assert.equal(shared,'from-a');
+  const write=await a.evaluate(()=>new Promise((resolve,reject)=>{
+    const r=indexedDB.open('aura-b0-fixture',1);
+    r.onerror=()=>reject(r.error);
+    r.onupgradeneeded=()=>r.result.createObjectStore('snapshots');
+    r.onsuccess=()=>{const db=r.result;const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').put({draft:'synthetic'},'learner-test');tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>reject(tx.error)};
+  }));
+  assert.equal(write,true);
+  await b.reload();
+  const read=await b.evaluate(()=>new Promise((resolve,reject)=>{
+    const r=indexedDB.open('aura-b0-fixture',1);
+    r.onerror=()=>reject(r.error);
+    r.onsuccess=()=>{const db=r.result;const x=db.transaction('snapshots','readonly').objectStore('snapshots').get('learner-test');x.onsuccess=()=>{db.close();resolve(x.result)};x.onerror=()=>reject(x.error)};
+  }));
+  assert.deepEqual(read,{draft:'synthetic'});
+  const module=fs.readFileSync(__dirname+'/../recovery/learner-backup.mjs','utf8')
+    .replace(/^export function /gm,'function ');
+  for(const page of [a,b])await page.addScriptTag({content:module+'\nwindow.recovery={extractScopedBackup,previewScopedRestore};'});
+  const archive=await a.evaluate(()=> {
+    const A='00000000-0000-4000-8000-000000000001', B='00000000-0000-4000-8000-000000000002';
+    const prefix='aura_cloud_learning_v5:';
+    return recovery.extractScopedBackup({schema:'aura-study-backup',storage:{
+      [prefix+A]:JSON.stringify({data:{aura_generated_draft:'{"exercise":"sample-a"}',aura_attempts:'[{"mark":8}]',exam_access_token:'FAKE_TEST_ONLY'}}),
+      [prefix+B]:JSON.stringify({data:{aura_attempts:'[{"mark":2}]'}})
+    }},A);
+  });
+  assert.deepEqual(archive.storage,{aura_generated_draft:'{"exercise":"sample-a"}',aura_attempts:'[{"mark":8}]'});
+  const restore=await b.evaluate(archive=>{
+    let wrongLearnerBlocked=false;
+    try{recovery.previewScopedRestore(archive,'00000000-0000-4000-8000-000000000002')}catch{wrongLearnerBlocked=true}
+    return {wrongLearnerBlocked,actual:recovery.previewScopedRestore(archive,archive.learner)};
+  },archive);
+  assert.equal(restore.wrongLearnerBlocked,true);
+  assert.deepEqual(restore.actual.content.data,archive.storage);
+  assert.deepEqual(attempted,[]);
+  console.log(JSON.stringify({browser:browser.version(),run:'native-capability-preflight',ns:fs.readlinkSync('/proc/self/ns/net'),network:fs.readFileSync('/proc/net/dev','utf8').split('\n').slice(2).filter(x=>x.includes(':')).map(x=>x.split(':')[0].trim()),...f,tabCount:2,lockRequests:'PASS',indexedDBAcrossTabsAndReload:'PASS',httpAttempts:attempted.length,scopedBackupAndDryRun:'PASS',wrongLearnerBlocked:restore.wrongLearnerBlocked}));
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
