@@ -20,3 +20,6 @@
 
 ## Kiểm thử trình duyệt thật
 Chromium 143 headless trong Linux network namespace chỉ có loopback, browser context offline, fixture `file:` không gọi HTTP. Hai tab đã thử Web Locks và đọc lại dữ liệu IndexedDB sau reload; kiểm tra mã trích backup/khôi phục xem trước đúng ID, chặn ID khác. Đây là kiểm thử native của fixture, **không phải** lỗi logout/snapshot trong app đã được sửa hoặc nghiệm thu iPhone/iPad. Để lặp lại, cung cấp Chromium đã cài và Playwright Core 1.58.2, đặt `CHROMIUM_BIN` rồi chạy `unshare -Urn node tests/learner-backup-native.cjs`.
+
+## B1 candidate — logout
+Trên đúng mã Student V6, Chromium offline với phiên xác thực mô phỏng tái hiện lỗi: logout lưu nháp, xóa khóa phiên, rồi ghi đè snapshot bằng dữ liệu trống. Bản sửa ứng viên không chụp snapshot lần thứ hai. Kiểm thử native xác nhận nháp vẫn còn trong snapshot, không còn trong màn làm bài đã khóa và phiên Student đã đóng. Chưa nghiệm thu logout nhiều tab, đăng nhập lại với máy chủ thật hoặc đồng bộ.

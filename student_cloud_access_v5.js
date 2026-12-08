@@ -165,6 +165,9 @@ window.AURA_STUDENT_ONE_LOGIN_V5={verify,isReady:()=>!!verified,learner:()=>veri
   if(activeLearner)snapshot(activeLearner);
   clearLearning();
   nativeRemove.call(localStorage,CURRENT);
+  // The learner snapshot was saved above. Do not snapshot the cleared workspace
+  // again in gate(), which would replace the saved draft with an empty object.
+  activeLearner="";
   gate(message||"Đã đăng xuất. Nhập tài khoản và mật khẩu để vào học.");
  },snapshot:()=>snapshot(activeLearner)};
 gate("Đang xác minh tài khoản học sinh do Admin tạo…");
