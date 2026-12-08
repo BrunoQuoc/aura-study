@@ -54,13 +54,14 @@ function boot(){
  }
  function shelf(panel){
   panel.append(make("h3","SGK lớp 6 · Kết nối tri thức"),make("p","Danh mục nguồn NXB đã đăng ký. Nếu trang đọc không mở, xem trang giới thiệu chính thức phía dưới.","meta"));
-  for(const s of catalog){const row=make("p",null,"classic-source-row");row.append(link(s.title+" · NXB Giáo dục Việt Nam",s.url));panel.append(row)}
+  for(const s of catalog){const row=make("p",null,"classic-source-row");row.append(link(s.title+" · NXB Giáo dục Việt Nam",s.url));if(isAdmin)row.append(action("Soạn từ tập này",()=>openAdmin("lessons",s.id)));panel.append(row)}
   panel.append(link("Trang giới thiệu chính thức của NXB",publisher));
  }
- async function show(notice=""){
+ async function show(notice="",mode="all",sourceId=""){
   const panel=make("section",null,"card classic-workspace");const info=make("p",notice,"meta");info.setAttribute("role","status");
-  panel.append(make("h2",isAdmin?"Kho dữ liệu & Soạn học liệu":"SGK lớp 6 và Học liệu"),action("Về trang chủ",()=>window.home()),info);
-  if(isAdmin){
+  const titles={all:"Kho dữ liệu & Soạn học liệu",library:"Thư viện tài liệu",lessons:"Bài học",exams:"Đề kiểm tra"};
+  panel.append(make("h2",isAdmin?titles[mode]:"SGK lớp 6 và Học liệu"),action("Về trang chủ",()=>window.home()),info);
+  if(isAdmin&&mode==="all"){
    const steps=make("nav",null,"classic-quick-guide");steps.setAttribute("aria-label","Các bước soạn học liệu");
    [["Nhận PDF","classic-intake"],["Tạo bản nháp","classic-compose"],["Soạn & phát hành","classic-publish"]].forEach(([name,id])=>{
     const a=make("a",name);a.href="#"+id;
@@ -68,17 +69,42 @@ function boot(){
     steps.append(a);
    });panel.append(steps);
   }
-  shelf(panel);app.replaceChildren(panel);
-  if(isAdmin)await inbox(panel,info);else{
+  if(isAdmin&&mode==="library"){
+   panel.append(make("p","Đây là kho nguồn gốc: sách của nhà xuất bản và PDF anh đưa vào. Lưu vào đây chưa xuất bản cho học sinh.","meta"),
+    action("Sang Bài học để soạn",()=>openAdmin("lessons")),
+    action("Mở kho đề luyện có sẵn",()=>window.library()));
+  }
+  if(isAdmin&&mode==="lessons"){
+   panel.append(make("p","Chọn nguồn từ Thư viện, soạn bản nháp rồi phát hành bài dạy hoặc bài học cho Student. Không cần tải lại tệp gốc.","meta"),
+    action("Về Thư viện tài liệu",()=>openAdmin("library")),action("Bài học có sẵn",()=>window.lessons()),
+    action("Soạn đề kiểm tra riêng",()=>openAdmin("exams")));
+  }
+  if(isAdmin&&mode==="exams"){
+   panel.append(make("p","Khu soạn đề riêng. Đề và đáp án nháp chưa hiển thị cho Student.","meta"),
+    action("Về Bài học",()=>openAdmin("lessons")),action("Về Thư viện tài liệu",()=>openAdmin("library")));
+  }
+  if(!isAdmin||mode==="all"||mode==="library")shelf(panel);
+  app.replaceChildren(panel);
+  if(isAdmin)await inbox(panel,mode,sourceId);else{
    const rows=(await read("drafts")).filter(r=>r.state==="PUBLISHED"&&r.kind!=="exam");
    panel.append(make("h3","Học liệu đã xuất bản trên máy này"));
    if(!rows.length)panel.append(make("p","Chưa có bài nào được xuất bản.","meta"));
    for(const row of rows){const details=make("details");const body=make("p",row.body);body.style.whiteSpace="pre-wrap";details.append(make("summary",row.title),make("p","Nguồn tham chiếu: "+row.sourceTitle,"meta"),body);panel.append(details)}
   }
  }
+ function openAdmin(mode,sourceId=""){
+  if(typeof window.setActive==="function")window.setActive(mode==="library"?"library":"lessons");
+  return show("",mode,sourceId);
+ }
+ if(isAdmin){
+  window.AURA_ADMIN_LIBRARY=()=>openAdmin("library");
+  window.AURA_ADMIN_LESSONS=()=>openAdmin("lessons");
+ }
  function step(text,id){const heading=make("h3",text);heading.id=id;heading.tabIndex=-1;return heading}
- async function inbox(panel,info){
-  panel.append(step("1. Nhận tài liệu","classic-intake"),make("p","Tệp PDF tối đa 15 MB, lưu riêng trên trình duyệt này. Chưa đọc chữ hoặc hình để tự soạn bài.","meta"));
+ async function inbox(panel,mode,sourceId){
+  const imports=mode==="all"||mode==="library";
+  if(imports){
+  panel.append(step(mode==="all"?"1. Nhận tài liệu":"Nhận PDF","classic-intake"),make("p","Tệp PDF tối đa 15 MB, lưu riêng trên trình duyệt này. Chưa đọc chữ hoặc hình để tự soạn bài.","meta"));
   const file=field(make("input"),"Tệp PDF đầu vào");file.type="file";file.accept=".pdf,application/pdf";
   const title=field(make("input"),"Tên tài liệu");title.placeholder="Tên tài liệu (không bắt buộc)";title.maxLength=120;
   panel.append(file,title,action("Lưu PDF vào kho",async()=>{
@@ -87,44 +113,53 @@ function boot(){
    const raw=await crypto.subtle.digest("SHA-256",await f.arrayBuffer());
    const hash=Array.from(new Uint8Array(raw),x=>x.toString(16).padStart(2,"0")).join("");
    await save("sources",{id:"pdf-"+hash,title:title.value.trim()||f.name,bytes:f.size,pdf:f});
-   await show("Đã lưu PDF; chưa đưa cho học sinh.");
+   await show("Đã lưu PDF; chưa đưa cho học sinh.",mode);
   }));
+  }
   const localSources=await read("sources");
+  if(imports){
+  panel.append(make("h3","PDF đã nhận"));
+  if(!localSources.length)panel.append(make("p","Chưa có PDF trong kho này.","meta"));
   for(const entry of localSources){
    const row=make("p",entry.title+" · ");
    row.append(action("Tải lại PDF gốc",()=>{
     const url=URL.createObjectURL(entry.pdf);const a=make("a");a.href=url;a.download=entry.pdf.name||"tai-lieu.pdf";a.click();
     setTimeout(()=>URL.revokeObjectURL(url),2000);
-   }));panel.append(row);
+   }),action("Soạn từ tài liệu này",()=>openAdmin("lessons",entry.id)));panel.append(row);
   }
+  }
+  if(mode==="library")return;
   const sources=catalog.concat(localSources);
   const source=field(make("select"),"Nguồn soạn bài");
   for(const s of sources){const entry=make("option",s.title);entry.value=s.id;source.append(entry)}
+  if(sources.some(x=>x.id===sourceId))source.value=sourceId;
   const type=field(make("select"),"Loại học liệu");
-  for(const [id,label] of Object.entries(types)){const entry=make("option",label);entry.value=id;type.append(entry)}
+  for(const [id,label] of Object.entries(types)){if(mode==="lessons"&&id==="exam"||mode==="exams"&&id!=="exam")continue;const entry=make("option",label);entry.value=id;type.append(entry)}
   const name=field(make("input"),"Tên bản nháp");name.placeholder="Ví dụ: Rút gọn phân số";name.maxLength=120;
-  panel.append(step("2. Tạo bản nháp từ nguồn","classic-compose"),source,type,name,action("Tạo khung bản nháp",async()=>{
+  panel.append(step(mode==="all"?"2. Tạo bản nháp từ nguồn":"1. Tạo bản nháp từ nguồn","classic-compose"),source,type,name,action("Tạo khung bản nháp",async()=>{
    const s=sources.find(x=>x.id===source.value);
    if(!s||name.value.trim().length<2)throw Error("Nhập tên bản nháp.");
    await save("drafts",{id:crypto.randomUUID(),sourceId:s.id,sourceTitle:s.title,kind:type.value,title:name.value.trim(),body:templates[type.value],state:"DRAFT"});
-   await show("Đã tạo khung có nguồn tham chiếu, chưa sinh nội dung tự động.");
+   await show("Đã tạo khung có nguồn tham chiếu, chưa sinh nội dung tự động.",mode,s.id);
   }));
-  panel.append(step("3. Soạn và phát hành","classic-publish"));
-  for(const row of await read("drafts")){
+  panel.append(step(mode==="exams"?"2. Soạn đề nháp":mode==="all"?"3. Soạn và phát hành":"2. Soạn và phát hành","classic-publish"));
+  const drafts=(await read("drafts")).filter(row=>mode==="all"||(mode==="exams"?row.kind==="exam":row.kind!=="exam"));
+  if(!drafts.length)panel.append(make("p","Chưa có bản nháp ở mục này.","meta"));
+  for(const row of drafts){
    const detail=make("details");const summary=make("summary",types[row.kind]+" · "+row.title+(row.state==="PUBLISHED"?" · Đã xuất bản":" · Bản nháp"));
    const body=field(make("textarea"),"Nội dung "+row.title);body.rows=7;body.maxLength=12000;body.style.width="100%";body.value=row.body;
    detail.append(summary,make("p","Nguồn: "+row.sourceTitle,"meta"),body);
    if(row.state==="PUBLISHED"){
     body.readOnly=true;
     detail.append(action("Thu hồi về bản nháp",async()=>{
-     await save("drafts",{...row,state:"DRAFT"},true);await show("Đã gỡ bài khỏi Student.");
+     await save("drafts",{...row,state:"DRAFT"},true);await show("Đã gỡ bài khỏi Student.",mode,row.sourceId);
     }));
     panel.append(detail);continue;
    }
-   detail.append(action("Lưu bản nháp",async()=>{await save("drafts",{...row,body:body.value},true);await show("Đã lưu bản nháp.");}));
+   detail.append(action("Lưu bản nháp",async()=>{await save("drafts",{...row,body:body.value},true);await show("Đã lưu bản nháp.",mode,row.sourceId);}));
    if(row.kind!=="exam")detail.append(action("Xuất bản cho Student",async()=>{
     if(body.value.trim().length<30||body.value.trim()===templates[row.kind])throw Error("Cần soạn nội dung trước khi xuất bản.");
-    await save("drafts",{...row,body:body.value.trim(),state:"PUBLISHED"},true);await show("Đã xuất bản trên trình duyệt này.");
+    await save("drafts",{...row,body:body.value.trim(),state:"PUBLISHED"},true);await show("Đã xuất bản trên trình duyệt này.",mode,row.sourceId);
    }));
    else detail.append(make("p","Đề kiểm tra giữ ở bản nháp. Chưa mở kiểm định câu hỏi, đáp án và xuất bản.","meta"));
    panel.append(detail);

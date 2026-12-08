@@ -24,7 +24,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
      const menu=await p.locator(".mobilebar button").evaluateAll(buttons=>buttons.map(b=>Math.round(b.getBoundingClientRect().top)));
      assert.equal(new Set(menu).size,1,role+' navigation stays on one row at '+width);
     }
-    for(const btn of await group.getByRole('button').all())assert.ok((await btn.boundingBox()).height>=44);
+    for(const btn of await group.getByRole('button').all())assert.ok(await btn.evaluate(b=>b.offsetHeight>=44),role+" touch target at "+width);
     await group.getByRole('button',{name:role==='admin'?'Kho dữ liệu & Soạn học liệu':'Mở SGK lớp 6'}).click();
     const pane=await p.locator('.classic-workspace').boundingBox();
     assert.ok(pane.x>=0&&pane.x+pane.width<=width+1,role+' workspace fits '+width);
