@@ -17,6 +17,10 @@ function status(message,error=false){
  const recovery=document.getElementById("auraCloudAdminRecovery");
  if(recovery)recovery.hidden=true;
 }
+function createStatus(message,error=false){
+ const el=document.getElementById("auraCloudCreateStatus");
+ if(el){el.textContent=message;el.style.color=error?"#a53c32":"#32545f"}
+}
 function adminAccessError(message){
  const e=Error(message);e.code="ADMIN_ACCESS_REQUIRED";return e;
 }
@@ -48,7 +52,7 @@ function shell(){
  return '<div class="av3" id="auraCloudStudentsV5">'+
  '<div class="av3-header"><div><span class="av3-eyebrow">TÀI KHOẢN HỌC SINH</span>'+
  '<h1>Học sinh</h1>'+
- '<p>Admin tạo tài khoản; học sinh nhập tên đăng nhập và mật khẩu để vào Student. Không cần liên kết kích hoạt, mã ghép thiết bị hay PIN riêng.</p></div></div>'+
+ '<p>Admin tạo tài khoản trực tiếp. Học sinh có thể đăng nhập ngay, không qua bước chờ duyệt hay kích hoạt.</p></div></div>'+
  '<section class="av3-panel"><h3>Tạo học sinh mới</h3>'+
  '<div class="aura-v6-account-grid" style="display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:12px;align-items:end">'+
  '<label style="display:grid;gap:7px;font-weight:700">Tên học sinh'+
@@ -58,6 +62,7 @@ function shell(){
  '<label style="display:grid;gap:7px;font-weight:700">Mật khẩu'+
  '<input id="auraCloudNewPassword" type="password" maxlength="64" minlength="8" autocomplete="new-password" placeholder="Từ 8 ký tự, gồm chữ và số" class="aura-v6-input" style="width:100%;padding:12px;border:1px solid #dce4f0;border-radius:12px"></label></div>'+
  '<div class="av3-actions"><button type="button" class="av3-button solid" data-cloud-user="create">Tạo học sinh</button></div>'+
+ '<p id="auraCloudCreateStatus" class="av3-muted" role="status" aria-live="polite"></p>'+
  '<p class="av3-muted">Tên đăng nhập gồm 3–30 ký tự, bắt đầu bằng chữ thường; mật khẩu từ 8–64 ký tự, có chữ và số. Anh chuyển thông tin riêng cho học sinh. Mật khẩu không được lưu ở trình duyệt Admin.</p></section>'+
  '<section class="av3-panel" id="auraCloudExistingForm" hidden>'+
  '<h3 id="auraCloudExistingTitle">Thiết lập đăng nhập</h3>'+
@@ -115,11 +120,19 @@ async function create(){
  if(name.length<2||name.length>60)throw Error("Tên học sinh cần 2–60 ký tự.");
  const u=document.getElementById("auraCloudNewUsername"),p=document.getElementById("auraCloudNewPassword");
  const {username,password}=credentials(u?.value,p?.value);
+ createStatus("Đang tạo tài khoản…");
  const result=await api("create_password_student",{name,username,password});
- if(!result.student?.login_ready)throw Error("Chưa tạo được tài khoản.");
- document.getElementById("auraCloudNewStudent").value="";u.value="";p.value="";
- await refresh();
- status("Đã tạo "+name+" (@"+username+"). Học sinh có thể đăng nhập trên Student bằng tên đăng nhập và mật khẩu vừa đặt.");
+ if(result.student?.login_ready!==true)throw Error("Máy chủ chưa xác nhận tài khoản dùng được.");
+ const nameInput=document.getElementById("auraCloudNewStudent");
+ if(nameInput)nameInput.value="";
+ if(u)u.value="";
+ if(p)p.value="";
+ createStatus("Đã tạo @"+username+". Học sinh có thể đăng nhập ngay.");
+ // Account creation is confirmed even if the separate list refresh fails.
+ try{await refresh()}catch(error){
+  if(error?.code==="ADMIN_ACCESS_REQUIRED")showError(error);
+  else status("Chưa làm mới được danh sách. Chọn Làm mới để tải lại.",true);
+ }
 }
 function configure(mode,id){
  const user=state.items.find(x=>x.id===id);
@@ -178,7 +191,14 @@ app()?.addEventListener("click",async e=>{
   if(action==="create")await create();
   else if(action==="refresh")await refresh();
   else if(action==="save-existing")await save();
- }catch(err){showError(err)}
+ }catch(err){
+  if(action==="create"){
+   if(err?.code==="ADMIN_ACCESS_REQUIRED"){
+    createStatus("Chưa tạo tài khoản. Máy chủ cần phiên Admin hợp lệ.",true);
+    showError(err);
+   }else createStatus(String(err?.message||"Chưa xác nhận tạo tài khoản."),true);
+  }else showError(err);
+ }
  finally{state.busy=false;b.disabled=false}
 });
 window.AURA_ADMIN_CLOUD_STUDENTS={show,refresh};
