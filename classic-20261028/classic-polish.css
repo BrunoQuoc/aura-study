@@ -61,3 +61,9 @@ body:is(.student-shell,.admin-shell) .aura-role{border:1px solid #718ad750;borde
 .guided-chapter-card{border:1px solid #7890a455;border-radius:.55rem;padding:.3rem .55rem;min-width:0}
 #app .guided-chapter-card .btn{display:block;width:100%;margin:.15rem 0;text-align:left}
 .guided-chapter-card .meta{margin:.15rem 0}
+.classic-page-field{display:block;font-weight:650;max-width:40rem}
+.classic-page-field :is(input,select){display:block;width:100%;margin-top:.2rem}
+.classic-page-entry{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}
+.classic-page-box,.guided-reading-pages{margin-block:.7rem 1rem}
+.guided-page-image{display:block;width:100%;height:auto;max-width:48rem;margin:.5rem 0}
+.guided-page-image:not([src]){display:none}

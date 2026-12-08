@@ -1,0 +1,64 @@
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN,args:['--disable-background-networking','--no-proxy-server']});
+ try{
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errs=[];
+  await ctx.route('**/*',async r=>{
+   const u=new URL(r.request().url()); assert.equal(u.origin,'https://classic-flow.test');
+   const f=path.resolve(__dirname,'..','.'+u.pathname);
+   if(!f.startsWith(path.resolve(__dirname,'../classic-20261028')+'/')||!fs.existsSync(f))return r.fulfill({status:404});
+   return r.fulfill(f.endsWith('.mjs')?{path:f,contentType:'text/javascript'}:{path:f});
+  });
+  const base='https://classic-flow.test/classic-20261028/';
+  const admin=await ctx.newPage(), student=await ctx.newPage();
+  await admin.goto(base+'admin-direct.html');
+  await admin.locator('.mobilebar button').nth(2).click();
+  await admin.getByText('Trang tài liệu minh họa',{exact:true}).click();
+  await admin.getByLabel('Bài học nhận ảnh').selectOption('23');
+  await admin.getByLabel('Tên sách hoặc tài liệu').fill('Phiếu ôn tập mẫu');
+  await admin.getByLabel('Số trang').fill('12');
+  await admin.getByLabel('Gợi ý bé cần quan sát').fill('So sánh hai phân số.');
+  await admin.getByLabel('Ảnh trang sách').setInputFiles({name:'fake.png',mimeType:'image/png',buffer:Buffer.from('%PDF-false')});
+  await admin.getByRole('button',{name:'Gắn trang vào bài',exact:true}).click();
+  await admin.getByText('Tệp này không phải ảnh JPG, PNG hoặc WebP.',{exact:true}).waitFor();
+  const png=await admin.evaluate(()=>{
+   const c=document.createElement('canvas');c.width=20;c.height=20;c.getContext('2d').fillRect(0,0,15,15);
+   return c.toDataURL('image/png').split(',')[1];
+  });
+  const file={name:'page.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')};
+  await admin.getByLabel('Ảnh trang sách').setInputFiles(file);
+  await admin.getByRole('button',{name:'Gắn trang vào bài',exact:true}).click();
+  await admin.getByText('Đã gắn vào Bài 23 trên trình duyệt này.',{exact:true}).waitFor();
+  await admin.getByLabel('Số trang').fill('12');
+  await admin.getByLabel('Ảnh trang sách').setInputFiles(file);
+  await admin.getByRole('button',{name:'Gắn trang vào bài',exact:true}).click();
+  await admin.getByText('Trang này đã được gắn vào bài.',{exact:true}).waitFor();
+  await admin.getByLabel('Số trang').fill('13');
+  await admin.getByRole('button',{name:'Gắn trang vào bài',exact:true}).click();
+  await admin.getByText('Trang đã gắn · 2/2',{exact:true}).waitFor();
+  await admin.getByLabel('Số trang').fill('14');
+  await admin.getByLabel('Ảnh trang sách').setInputFiles(file);
+  await admin.getByRole('button',{name:'Gắn trang vào bài',exact:true}).click();
+  await admin.getByText(/Mỗi bài gắn tối đa 2 trang/).waitFor();
+  await student.goto(base+'student-direct.html#toan6-bai-23');
+  const figures=student.locator('.guided-reading-pages');
+  await figures.getByRole('heading',{name:'Trang tài liệu minh họa'}).waitFor();
+  await figures.getByText('Phiếu ôn tập mẫu · Trang 12',{exact:true}).click();
+  await figures.getByText('Bé thử quan sát: So sánh hai phân số.',{exact:true}).waitFor();
+  await student.waitForFunction(()=>document.querySelector('img.guided-page-image')?.naturalWidth===20);
+  await figures.getByRole('link',{name:'Mở ảnh cỡ đầy đủ'}).waitFor();
+  await student.goto(base+'student-direct.html#toan6-bai-24');
+  await student.getByRole('heading',{name:/Bài 24/}).waitFor();
+  assert.equal(await student.locator('.guided-reading-pages').count(),0);
+  admin.once('dialog',d=>d.accept());
+  await admin.getByRole('button',{name:'Gỡ trang 12',exact:true}).click();
+  await admin.getByText('Đã gỡ trang khỏi bài.',{exact:true}).waitFor();
+  await student.goto(base+'student-direct.html#toan6-bai-23');
+  await figures.getByText('Phiếu ôn tập mẫu · Trang 13',{exact:true}).waitFor();
+  assert.equal(await figures.getByText('Phiếu ôn tập mẫu · Trang 12',{exact:true}).count(),0);
+  assert.equal(await student.getByText('Bài học trực quan',{exact:true}).count(),0);
+  console.log('PASS: Admin raster upload, fake and duplicate rejection, two-page limit, correct Student lesson and hint, full image link, removal, old visual section stays hidden.');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

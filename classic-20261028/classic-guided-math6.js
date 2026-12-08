@@ -46,6 +46,7 @@ function lesson(back=previous){
  root.append(node("h3","4. Kiểm tra nhanh · 5 câu"),node("p","Chọn đáp án rồi bấm kiểm tra để xem lời giải. Đây là luyện tập, không tính điểm chính thức.","meta"));
  const slot=node("div",undefined,"guided-quiz");root.append(slot, node("p","Tham chiếu chương Phân số, trọng tâm Bài 23. Ví dụ và câu hỏi do AURA biên soạn, không chép bài SGK.","meta"),cite);
  app.replaceChildren(root);heading.focus();
+ window.AURA_CLASSIC_PAGE_ILLUSTRATIONS?.mountLesson(root,23,root.querySelectorAll("h3")[3]);
  runQuiz(slot,quiz);
 }
 function runQuiz(slot,quiz){
@@ -123,6 +124,7 @@ function openLesson(n,index){
  });
  root.append(node("h3","4. Kiểm tra nhanh · "+data.quiz.length+" câu"),node("p","Chọn đáp án và xem giải thích ngay. Không tính điểm chính thức.","meta"));
  const slot=node("div",undefined,"guided-quiz");root.append(slot);
+ window.AURA_CLASSIC_PAGE_ILLUSTRATIONS?.mountLesson(root,n,root.querySelectorAll("h3")[3]);
  runQuiz(slot,data.quiz);sourceLink(root,c.volume);
  if(n<c.end)root.append(button("Sang Bài "+(n+1),()=>openLesson(n+1,index),false));
 }
