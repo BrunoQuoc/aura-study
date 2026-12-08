@@ -1,3 +1,4 @@
+import {createOtherSubjects} from "./classic-grade6-subjects.js";
 import {sgkReference} from "./classic-math6-sgk.js";
 import {books,chapters,byNumber,chapterAt,numbers} from "./classic-math6-curriculum.js";
 /* Original AURA teaching content aligned to the publisher's Toán 6, Tập 2, Bài 23. */
@@ -144,10 +145,11 @@ function review(index){
  runQuiz(slot,numbers(c).map(n=>n===23?quiz[0]:byNumber(n).quiz[0]));
  sourceLink(root,c.volume);
 }
+const otherSubjects=createOtherSubjects({node,button,openPage,runQuiz,previous,curriculum});
 function mount(target){
  if(!target||target.querySelector("#guided-math6-entry"))return;
  const entry=node("section",undefined,"card classic-workspace guided-entry");entry.id="guided-math6-entry";
- entry.append(node("h3","Bài giảng AURA · Toán 6"),node("p","Chọn tập và chương, học từng bài rồi làm bài kiểm tra ngắn.","meta"),button("Toán 6 theo chương",curriculum),button("Học bài Phân số",()=>lesson(),false));
+ entry.append(node("h3","Bài giảng AURA · Toán 6"),node("p","Chọn tập và chương, học từng bài rồi làm bài kiểm tra ngắn.","meta"),button("Toán 6 theo chương",curriculum),button("Học bài Phân số",()=>lesson(),false),button("Các môn lớp 6",otherSubjects.index,false));
  target.prepend(entry);
 }
 if(window.AURA_CLASSIC_READY){
@@ -157,6 +159,7 @@ if(window.AURA_CLASSIC_READY){
   const openHash=()=>{
    if(location.hash==="#bai-giang-phan-so")lesson();
    else if(location.hash==="#toan6-theo-chuong")curriculum();
+  else if(location.hash==="#lop6-cac-mon")otherSubjects.index();
    else{
     const m=location.hash.match(/^#toan6-bai-(\d+)$/);
     if(m){const n=Number(m[1]);const i=chapters.findIndex(c=>n>=c.start&&n<=c.end);if(i>=0)openLesson(n,i)}
