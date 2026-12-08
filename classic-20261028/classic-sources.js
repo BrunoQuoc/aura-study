@@ -76,7 +76,7 @@ function boot(){
   }
   if(isAdmin&&mode==="lessons"){
    panel.append(make("p","Chọn nguồn từ Thư viện, soạn bản nháp rồi phát hành bài dạy hoặc bài học cho Student. Không cần tải lại tệp gốc.","meta"),
-    action("Về Thư viện tài liệu",()=>openAdmin("library")),action("Bài học có sẵn",()=>window.lessons()),
+    action("Về Thư viện tài liệu",()=>openAdmin("library")),
     action("Soạn đề kiểm tra riêng",()=>openAdmin("exams")));
   }
   if(isAdmin&&mode==="exams"){

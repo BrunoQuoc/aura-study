@@ -15,8 +15,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const admin=await ctx.newPage(), p=await ctx.newPage();
   await admin.goto(base+'admin-direct.html');
   await admin.locator('.mobilebar button').nth(2).click();
+  await admin.getByRole("heading",{name:"Bài học",exact:true}).waitFor();
+  assert.equal(await admin.getByRole("button",{name:"Bài học có sẵn",exact:true}).count(),0);
+  assert.equal(await admin.getByText("Bài học trực quan",{exact:true}).count(),0);
   await admin.getByRole("button",{name:"Toán 6 theo chương"}).click();
   assert.equal(await admin.locator('.guided-chapter-card').count(),9);
+  await p.goto(base+'student-direct.html');
+  await p.locator('.mobilebar button').nth(2).click();
+  await p.getByRole("button",{name:"Toán 6 theo chương",exact:true}).waitFor();
+  assert.equal(await p.getByText("Bài học trực quan",{exact:true}).count(),0);
   await p.goto(base+'student-direct.html#toan6-theo-chuong');
   await p.getByRole("heading",{name:"Toán 6 theo chương",exact:true}).waitFor();
   assert.equal(await p.locator('.guided-chapter-card').count(),9);
