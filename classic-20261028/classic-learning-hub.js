@@ -543,11 +543,11 @@ function setup(){
      details.append(el("summary",r.title),el("p","Bài giảng Admin đã xuất bản · Nguồn: "+r.sourceTitle,"meta"),body);
      group.append(details);count++;
     }
-    if(!count)group.append(el("p","Chưa có mục phù hợp trên trình duyệt này.","meta"));
-    if(section==="exams"&&!query.value&&!subject.value){
-     const legacy=el("details");
-     legacy.append(el("summary","Đề và bài ôn từ bản cũ"),button("Mở kho ôn tập cũ",()=>window.library()));
-     group.append(legacy);
+    if(!count){
+     const empty=section==="exams"&&!query.value.trim()&&!subject.value
+      ?"Chưa có đề luyện. Đề mới sẽ hiện ở đây sau khi Quản trị xuất bản."
+      :"Chưa có mục phù hợp trên trình duyệt này.";
+     group.append(el("p",empty,"meta"));
     }
    }
   }

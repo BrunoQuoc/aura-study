@@ -14,7 +14,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   for(const tab of [a,p])tab.on('pageerror',e=>errors.push(e.message));
   const press=(tab,name)=>tab.getByRole('button',{name,exact:true}).click();
   a.setDefaultTimeout(6000);p.setDefaultTimeout(6000);await a.goto(base+'admin-direct.html');
+  const assertNoLegacy=async()=>assert.equal(await p.getByText('Đề và bài ôn từ bản cũ',{exact:true}).count(),0);
+  await p.goto(base+'student-direct.html#thu-vien-de-luyen');
+  await p.getByText('Chưa có đề luyện. Đề mới sẽ hiện ở đây sau khi Quản trị xuất bản.',{exact:true}).waitFor();
+  await assertNoLegacy();
   await p.goto(base+'student-direct.html#de-va-hoc-lieu');
+  await p.getByText('Chưa có đề luyện. Đề mới sẽ hiện ở đây sau khi Quản trị xuất bản.',{exact:true}).waitFor();
+  await assertNoLegacy();
   await press(a,'Mở Thư viện');await press(a,'Tự tạo đề');
   await a.getByLabel('Chương hoặc chủ đề').selectOption('5');
   await a.getByLabel('Tên đề tự tạo').fill('Ôn tập phân số 6');
@@ -46,7 +52,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const tests=a.locator('details').filter({has:a.locator('summary',{hasText:'Bài kiểm tra ngoài · Bản nháp'})});
   await tests.getByRole('button',{name:'Hiện cho học sinh',exact:true}).click();
   await a.getByText('Bài kiểm tra ngoài · Đang hiện cho học sinh',{exact:true}).waitFor();
-  await press(p,'Về kho đề');
+  await p.goto(base+'student-direct.html#thu-vien-de-luyen');
+  await p.getByRole('button',{name:'Làm bài · Bài kiểm tra ngoài',exact:true}).waitFor();
+  await assertNoLegacy();
   await p.getByLabel('Lọc theo môn').selectOption('anh');
   assert.equal(await p.getByRole('button',{name:'Làm bài · Ôn tập phân số 6'}).count(),0);
   await p.getByText(/Unit 1 · My New School/).waitFor();
