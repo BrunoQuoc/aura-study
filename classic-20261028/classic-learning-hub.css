@@ -17,3 +17,6 @@
 .hub .hub-pill{border:1px solid #8895b65e;border-radius:20px;padding:5px 10px}
 .hub .hub-answer{white-space:pre-wrap;overflow-wrap:anywhere}
 .hub .hub-item h4{margin:0}
+.hub.lesson-resources{border-top:1px solid #8895b65e;margin-top:24px;padding-top:10px}
+.hub.lesson-resources .hub-item{display:grid;gap:5px}
+.hub.lesson-resources .hub-item .btn{justify-self:start;white-space:normal;text-align:left}

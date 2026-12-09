@@ -70,7 +70,10 @@ export function createOtherSubjects({node,button,openPage,runQuiz,previous,curri
    source.append(links);
   }
   root.append(source);
-  if(!item){root.append(node("p","AURA chưa có bài giảng riêng cho mục này. Em có thể mở nguồn trên để đọc và luyện theo sách."));return}
+  if(!item){
+   root.append(node("p","AURA chưa có bài giảng riêng cho mục này. Em có thể mở nguồn trên để đọc và luyện theo sách."));
+   window.AURA_LESSON_RESOURCES?.mount(root,subject.id+"|"+ref.number);return;
+  }
   root.append(node("h3","1. Học xong em làm được gì?"),node("p",item.goal),node("h3","2. Cách làm và điều cần nhớ"),node("p",item.method),node("h3","3. Hai ví dụ"));
   item.examples.forEach((example,j)=>{
    const details=node("details");
@@ -79,6 +82,14 @@ export function createOtherSubjects({node,button,openPage,runQuiz,previous,curri
   root.append(node("h3","4. Kiểm tra nhanh · "+item.quiz.length+" câu"),node("p","Trả lời rồi xem giải thích. Đây là luyện tập, không tính điểm chính thức.","meta"));
   const slot=node("div",undefined,"guided-quiz");root.append(slot);runQuiz(slot,item.quiz);
   root.append(node("p","Giải thích, ví dụ và câu hỏi do AURA biên soạn, không chép nguyên văn tài liệu.","meta"));
+  window.AURA_LESSON_RESOURCES?.mount(root,subject.id+"|"+ref.number);
  }
- return {index};
+ function openRef(id,number){
+  const subject=subjects.find(s=>s.id===id),groups=outline[id];
+  if(!subject||!groups)return;
+  const i=groups.findIndex(g=>g.entries.some(r=>r.number===number));
+  if(i<0)return;
+  openLesson(subject,groups[i],groups[i].entries.find(r=>r.number===number),authored.get(id+":"+number),i);
+ }
+ return {index,openRef};
 }

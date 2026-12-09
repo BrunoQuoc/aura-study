@@ -13,7 +13,7 @@ Tham khảo cách tách tự học, bài tập, học liệu và luyện thi c�
 
 ## Chưa có
 
-Bóc câu hỏi/OCR từ PDF; đề tự luận chấm tự động;  đồng hồ thi và lịch thi; tiến độ theo từng học sinh. Xem [luồng giao bài với hạn nộp](./aura-classic-homework.md) cho đề mới. Bài giảng PDF mới được gắn nhãn chương/bài trong kho bổ sung, không thay thế bài học SGK và chưa chèn vào trang SGK. Tạo đề không biến các mục hiện chỉ có link NXB thành bài giảng AURA; 88 bài chưa biên soạn vẫn là hạng mục riêng.
+Bóc câu hỏi/OCR từ PDF; đề tự luận chấm tự động;  đồng hồ thi và lịch thi; tiến độ theo từng học sinh. Xem [luồng giao bài với hạn nộp](./aura-classic-homework.md) cho đề mới. PDF có thể [gắn vào đúng trang bài SGK](./aura-classic-lesson-resources.md) và không thay thế phần bài giảng AURA. Tạo đề không biến các mục hiện chỉ có link NXB thành bài giảng AURA; 88 bài chưa biên soạn vẫn là hạng mục riêng.
 
 ## Kiểm thử
 

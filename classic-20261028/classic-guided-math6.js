@@ -1,4 +1,4 @@
-import {createOtherSubjects} from "./classic-grade6-subjects.js?v=2";
+import {createOtherSubjects} from "./classic-grade6-subjects.js?v=3";
 import {sgkReference} from "./classic-math6-sgk.js";
 import {books,chapters,byNumber,chapterAt,numbers} from "./classic-math6-curriculum.js";
 /* Original AURA teaching content aligned to the publisher's Toán 6, Tập 2, Bài 23. */
@@ -49,6 +49,7 @@ function lesson(back=previous){
  app.replaceChildren(root);heading.focus();
  window.AURA_CLASSIC_PAGE_ILLUSTRATIONS?.mountLesson(root,23,root.querySelectorAll("h3")[3]);
  runQuiz(slot,quiz);
+ window.AURA_LESSON_RESOURCES?.mount(root,"toan|Bài 23");
 }
 function runQuiz(slot,quiz){
  let index=0, correct=0;
@@ -134,6 +135,7 @@ function openLesson(n,index){
  const slot=node("div",undefined,"guided-quiz");root.append(slot);
  window.AURA_CLASSIC_PAGE_ILLUSTRATIONS?.mountLesson(root,n,root.querySelectorAll("h3")[3]);
  runQuiz(slot,data.quiz);root.append(node("p","Phần giải thích, ví dụ và câu luyện do AURA biên soạn, không phải nguyên văn SGK.","meta"));
+ window.AURA_LESSON_RESOURCES?.mount(root,"toan|Bài "+n);
  if(n<c.end)root.append(button("Sang Bài "+(n+1),()=>openLesson(n+1,index),false));
 }
 function review(index){
@@ -153,12 +155,22 @@ function mount(target){
  target.prepend(entry);
 }
 if(window.AURA_CLASSIC_READY){
- window.AURA_GUIDED_MATH6={mount};
+ function openRef(ref){
+  const [subject,number]=ref.split("|");
+  if(subject!=="toan")return otherSubjects.openRef(subject,number);
+  const n=Number(number?.match(/^Bài (\d+)$/)?.[1]);
+  const i=chapters.findIndex(c=>n>=c.start&&n<=c.end);
+  if(i>=0)openLesson(n,i);
+ }
+ window.AURA_GUIDED_MATH6={mount,openRef};
  if(document.body.classList.contains("student-shell")&&typeof window.lessons==="function"){
   const base=window.lessons;window.lessons=function(...args){const result=base.apply(this,args);mount(document.getElementById("app"));return result};
   const openHash=()=>{
    if(location.hash==="#bai-giang-phan-so")lesson();
    else if(location.hash==="#toan6-theo-chuong")curriculum();
+   else if(location.hash.startsWith("#bai-sgk/")){
+    try{openRef(decodeURIComponent(location.hash.slice("#bai-sgk/".length)))}catch{}
+   }
   else if(location.hash==="#lop6-cac-mon")otherSubjects.index();
    else{
     const m=location.hash.match(/^#toan6-bai-(\d+)$/);

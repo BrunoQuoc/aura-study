@@ -1,0 +1,85 @@
+const {chromium}=require('playwright-core');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_BIN,args:['--disable-background-networking','--no-proxy-server']});
+ try{
+  const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,acceptDownloads:true});
+  const base='https://classic-lessons.test/classic-20261028/';
+  await c.route('**/*',r=>{
+   const u=new URL(r.request().url());assert.equal(u.origin,'https://classic-lessons.test');
+   const dir=path.resolve(__dirname,'..'),f=path.resolve(dir,'.'+u.pathname);
+   return f.startsWith(path.join(dir,'classic-20261028')+path.sep)&&fs.existsSync(f)?r.fulfill({path:f}):r.fulfill({status:404});
+  });
+  const a=await c.newPage(),p=await c.newPage(),independent=await c.newPage(),errors=[];
+  for(const t of [a,p,independent]){t.setDefaultTimeout(9000);t.on('pageerror',e=>errors.push(e.message))}
+  const click=(t,name)=>t.getByRole('button',{name,exact:true}).click();
+  const area=p.locator('.lesson-resources');
+  await p.goto(base+'student-direct.html#toan6-bai-23');
+  await p.getByRole('heading',{name:'4. Kiểm tra nhanh · 5 câu'}).waitFor();
+  await area.getByText(/Chưa có PDF hoặc đề luyện bổ sung/).waitFor();
+  await a.goto(base+'admin-direct.html#gan-bai-23');
+  await a.getByRole('heading',{name:'Kho đề & học liệu lớp 6'}).waitFor();
+  assert.equal(await a.getByLabel('Bài gắn với tài liệu').inputValue(),'Bài 23');
+  const file={name:'phan-so-mau.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF\n')};
+  await a.getByLabel('Tên tài liệu').fill('Phiếu ôn Phân số');
+  await a.getByLabel(/Tệp PDF bên ngoài/).setInputFiles(file);
+  await click(a,'Lưu PDF làm bản nháp');
+  const item=(label)=>a.locator('details').filter({has:a.locator('summary',{hasText:label})});
+  await a.getByText('Phiếu ôn Phân số · Bản nháp',{exact:true}).waitFor();
+  await p.reload();await area.getByText(/Chưa có PDF hoặc đề luyện bổ sung/).waitFor();
+  await a.getByText('Phiếu ôn Phân số · Bản nháp',{exact:true}).click();await item('Phiếu ôn Phân số · Bản nháp').getByRole('button',{name:'Hiện cho học sinh',exact:true}).click();
+  await a.getByText('Phiếu ôn Phân số · Đang hiện cho học sinh',{exact:true}).waitFor();
+  await click(a,'Tự tạo đề');
+  assert.equal(await a.getByLabel('Phạm vi bài học').inputValue(),'Bài 23');
+  await a.getByLabel('Tên đề tự tạo').fill('Luyện Bài 23');
+  await a.getByLabel('Số câu').fill('3');
+  await click(a,'Tạo đề nháp');
+  await a.getByText('Luyện Bài 23 · Bản nháp',{exact:true}).click();
+  await item('Luyện Bài 23 · Bản nháp').getByRole('button',{name:'Hiện cho học sinh',exact:true}).click();
+  await a.getByText('Luyện Bài 23 · Đang hiện cho học sinh',{exact:true}).waitFor();
+  await p.reload();
+  await area.getByRole('heading',{name:'Tài liệu Admin thêm',exact:true}).waitFor();
+  const dl=p.waitForEvent('download');
+  await click(p,'Tải PDF · Phiếu ôn Phân số');assert.equal((await dl).suggestedFilename(),'phan-so-mau.pdf');
+  await click(p,'Làm đề · Luyện Bài 23');
+  await p.locator('fieldset').first().waitFor();
+  for(let i=0;i<3;i++)await p.locator('input[name=q'+i+'][value="0"]').check();
+  await click(p,'Nộp bài luyện');await p.getByText(/Kết quả: [0-3]\/3 câu đúng/).waitFor();
+  await click(p,'Về bài SGK');await p.getByRole('heading',{name:'4. Kiểm tra nhanh · 5 câu'}).waitFor();
+  await independent.goto(base+'student-direct.html#toan6-bai-24');
+  await independent.locator('.lesson-resources').getByText(/Chưa có PDF hoặc đề luyện bổ sung/).waitFor();
+  assert.equal(await independent.getByText('Phiếu ôn Phân số',{exact:true}).count(),0);
+  await a.getByText('Phiếu ôn Phân số · Đang hiện cho học sinh',{exact:true}).click();
+  const pdf=item('Phiếu ôn Phân số · Đang hiện cho học sinh');
+  await pdf.getByText('Gắn hoặc đổi bài SGK',{exact:true}).click();
+  const editor=pdf.locator('details').filter({has:a.locator('summary',{hasText:'Gắn hoặc đổi bài SGK'})});
+  await editor.getByLabel('Bài gắn với tài liệu').selectOption('Bài 24');
+  await editor.getByRole('button',{name:'Lưu bài SGK',exact:true}).click();
+  await a.getByText('Đã gắn học liệu vào đúng bài SGK.',{exact:true}).waitFor();
+  await p.reload();await area.getByRole('button',{name:'Làm đề · Luyện Bài 23'}).waitFor();assert.equal(await area.getByText('Phiếu ôn Phân số',{exact:true}).count(),0);
+  await independent.reload();await independent.getByRole('button',{name:'Tải PDF · Phiếu ôn Phân số'}).waitFor();
+  await a.getByText('Phiếu ôn Phân số · Đang hiện cho học sinh',{exact:true}).click();
+  await item('Phiếu ôn Phân số · Đang hiện cho học sinh').getByText('Gắn hoặc đổi bài SGK',{exact:true}).click();
+  const pdf24=item('Phiếu ôn Phân số · Đang hiện cho học sinh');
+  const move=pdf24.locator('details').filter({has:a.locator('summary',{hasText:'Gắn hoặc đổi bài SGK'})});
+  // History and Geography use the same number; keys must include the section.
+  await move.getByLabel('Môn học').selectOption('lsdl');
+  await move.getByLabel('Chương hoặc chủ đề').selectOption('0');
+  await move.getByLabel('Bài gắn với tài liệu').selectOption('Lịch sử · Bài 1');
+  await move.getByRole('button',{name:'Lưu bài SGK',exact:true}).click();
+  await a.getByText('Đã gắn học liệu vào đúng bài SGK.',{exact:true}).waitFor();
+  await p.goto(base+'student-direct.html#bai-sgk/'+encodeURIComponent('lsdl|Lịch sử · Bài 1'));
+  await clickReady(p,'Tải PDF · Phiếu ôn Phân số');
+  await independent.goto(base+'student-direct.html#bai-sgk/'+encodeURIComponent('lsdl|Địa lí · Bài 1'));
+  await independent.locator('.lesson-resources').getByText(/Chưa có PDF hoặc đề luyện bổ sung/).waitFor();
+  await a.getByText('Phiếu ôn Phân số · Đang hiện cho học sinh',{exact:true}).click();
+  await item('Phiếu ôn Phân số · Đang hiện cho học sinh').getByText('Gắn hoặc đổi bài SGK',{exact:true}).click();
+  await item('Phiếu ôn Phân số · Đang hiện cho học sinh').getByRole('button',{name:'Gỡ khỏi bài SGK',exact:true}).click();
+  await a.getByText('Đã gỡ khỏi trang bài học. Học liệu vẫn còn trong kho.',{exact:true}).waitFor();
+  await p.reload();await area.getByText(/Chưa có PDF hoặc đề luyện bổ sung/).waitFor();
+  await p.goto(base+'student-direct.html#de-va-hoc-lieu');await clickReady(p,'Tải PDF · Phiếu ôn Phân số');
+  assert.deepEqual(errors,[]);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  console.log('PASS: exact lesson attachment, draft isolation, download, inline practice, move/unlink and keep original library.');
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
+async function clickReady(p,name){await p.getByRole('button',{name,exact:true}).waitFor()}
