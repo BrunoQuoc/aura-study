@@ -4,8 +4,9 @@ import {books,chapters,numbers,byNumber} from "./classic-math6-curriculum.js";
 
 import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=12";
 
-import {showAssignmentWeek} from "./classic-student-dashboard.js";
-import {makeHomework,deadlineText} from "./classic-homework.js?v=5";
+import {showAssignmentWeek} from "./classic-student-dashboard.js?v=2";
+import {timetableEditor} from "./classic-timetable.js";
+import {makeHomework,deadlineText} from "./classic-homework.js?v=6";
 
 const subjects6=[{id:"toan",title:"Toán"},...subjects];
 const subjectName=id=>subjects6.find(s=>s.id===id)?.title??"Môn khác";
@@ -114,13 +115,22 @@ function setup(){
   window.AURA_ADMIN_WORKSPACE={compose:()=>openStudentRoute("#soan-bai",()=>window.AURA_ADMIN_LESSONS()),assign:()=>openStudentRoute("#bai-duoc-giao",()=>hw.admin())};
   window.AURA_ADMIN_HUB_PDFS=async()=> (await all("items")).filter(r=>r.pdf).map(r=>({id:"aura-hub-"+r.id,title:r.title,pdf:r.pdf}));
  }
- const hw=makeHomework({isAdmin,db:database,all,add,get,el,select,field,button,controls,page,download,subjectName,subjects6,labels,showQuiz:take,lessonFor,study,showLesson});
+ const hw=makeHomework({isAdmin,db:database,all,add,get,el,select,field,button,controls,page,download,subjectName,subjects6,labels,showQuiz:take,openTimetable,lessonFor,study,showLesson});
  function page(title,notice=""){
   const root=el("section",null,"card classic-workspace hub");root.dataset.hubPage="";
   const h=el("h2",title);h.tabIndex=-1;
   const msg=el("p",notice,"meta");msg.setAttribute("role","status");
   root.append(h,msg);app.replaceChildren(root);h.focus({preventScroll:true});root.scrollIntoView({block:"start"});
   return {root,msg};
+ }
+ function openTimetable(){return openStudentRoute("#thoi-khoa-bieu",()=>schedulePage())}
+ async function schedulePage(selected){
+  window.setActive?.("assignments");
+  const {root}=page("Xếp thời khóa biểu");
+  root.append(controls(button("Về Hồ sơ & giao bài",()=>window.AURA_ADMIN_WORKSPACE.assign())));
+  const {people,id}=await hw.context(selected||"");
+  if(!root.isConnected)return;
+  timetableEditor(root,people,selected===undefined?id:selected,{el,button,controls,field,select,subjects:subjects6,units,subjectName,onSelect:schedulePage});
  }
  function openCatalog(){
   window.setActive?.("lessons");
@@ -198,7 +208,7 @@ function setup(){
     step("1","Chuẩn bị học liệu","Thêm PDF, tạo đề từ ngân hàng và gắn vào bài SGK.","Mở Thư viện",()=>openLibrary("books")),
     step("2","Soạn bài giảng","Dùng tài liệu đã lưu để viết hoặc sửa bài và chọn lúc hiện cho học sinh.","Mở Soạn bài",()=>window.AURA_ADMIN_WORKSPACE.compose()),
     step("3","Giao bài và xem điểm","Tạo hồ sơ, giao đề đã phát hành, đặt hạn nộp và chấm bài.","Mở Hồ sơ & giao bài",()=>window.AURA_ADMIN_WORKSPACE.assign()));
-   entry.append(steps);
+   entry.append(steps,controls(button("Xếp thời khóa biểu",openTimetable)));
    const legacy=app.querySelector("#classic-assignment-entry button");
    const tools=el("details",null,"study-more");
    tools.append(el("summary","Công cụ cũ và hướng dẫn"),controls(
@@ -232,12 +242,12 @@ function setup(){
   const average=metric("Điểm trung bình","Chỉ tính bài đã chấm");
   const metrics=el("section",null,"aura-home-metrics");metrics.setAttribute("aria-label","Tóm tắt bài được giao");
   metrics.append(pending.box,handed.box,average.box);
-  const today=el("section",null,"hub-today");today.append(el("h3","Cần làm hôm nay"));
+  const today=el("section",null,"hub-today study-pending");today.append(el("h2","Bài tập cần làm"));
   const week=el("section",null,"study-week");
   const grid=el("div",null,"study-overview-grid");
   grid.append(today,week);
   const learning=el("section",null,"aura-home-section");
-  learning.append(el("h2","Việc cần làm"),grid);
+  learning.append(grid);
   const courses=el("section",null,"aura-home-section");
   const courseGrid=el("div",null,"aura-course-grid");
   const glyph=["∑","V","EN","✧","◎","⚖","⌘","⚙"];
@@ -258,7 +268,7 @@ function setup(){
     handed.value.textContent=String(data.rows.filter(r=>r.result).length);
     average.value.textContent=graded.length?(graded.reduce((n,r)=>n+r.result.score,0)/graded.length).toFixed(1)+"/10":"—";
    }
-   showAssignmentWeek(week,data,{el,button,controls,subjectName,openRow:hw.openRow,statusText:hw.statusText});
+   showAssignmentWeek(week,data,{el,button,controls,subjectName,openRow:hw.openRow,statusText:hw.statusText,study,validRef:lessonFor});
    if(!row)return;
    next=row;extra.hidden=false;
    start.textContent="Bắt đầu học "+subjectName(row.subject);
@@ -280,6 +290,7 @@ function setup(){
    return;
   }
   const task=key==="#thu-vien"?(isAdmin?adminPage("shelf"):studentPage("","books"))
+   :isAdmin&&key==="#thoi-khoa-bieu"?schedulePage()
    :isAdmin&&key==="#soan-bai"?window.AURA_ADMIN_LESSONS()
    :!isAdmin&&key==="#ket-qua-hoc-tap"?hw.results()
    :!isAdmin&&key==="#thu-vien-de-luyen"?studentPage("","exams",true):isAdmin&&location.hash==="#gan-bai-23"?adminPage("import","",sampleRef):location.hash==="#bai-duoc-giao"?(isAdmin?hw.admin():hw.student()):location.hash==="#de-va-hoc-lieu"?(isAdmin?adminPage():studentPage()):null;

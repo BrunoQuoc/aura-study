@@ -65,9 +65,10 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await p.locator('.aura-home-metric strong').first().filter({hasText:'2'}).waitFor();
   assert.deepEqual(await p.locator('.aura-home-metric strong').allTextContents(),['2','0','—']);
   const week=p.locator('.study-week');
-  await week.getByRole('heading',{name:'Lịch tuần',exact:true}).waitFor();
+  await week.getByRole('heading',{name:'Thời khóa biểu',exact:true}).waitFor();
   await week.getByRole('heading',{name:'Thứ Tư · 09/12 · Hôm nay'}).waitFor();
   await week.getByRole('button',{name:'Mở · Luyện Khoa học bài 1',exact:true}).waitFor();
+  await week.getByRole('button',{name:'Thứ Năm · 10/12',exact:true}).click();
   await week.getByRole('button',{name:'Mở · Luyện Tiếng Anh cả chủ đề',exact:true}).waitFor();
   await click(p,'Tuần sau');
   await week.getByText('Không có bài đến hạn trong tuần này.',{exact:true}).waitFor();

@@ -4,13 +4,12 @@ const VN="Asia/Ho_Chi_Minh";
 const dt=new Intl.DateTimeFormat("vi-VN",{timeZone:VN,dateStyle:"short",timeStyle:"short"});
 const day=new Intl.DateTimeFormat("en-CA",{timeZone:VN,year:"numeric",month:"2-digit",day:"2-digit"});
 export const deadlineText=ms=>dt.format(ms);
-const endToday=now=>Date.parse(day.format(now)+"T23:59:59+07:00");
 const choiceKey="homework-active-profile";
 const titles={todo:"Chưa làm",late:"Quá hạn",submitted:"Đã nộp",graded:"Đã chấm"};
 function status(row,now=Date.now()){
  return row.result?.score!=null?"graded":row.result?"submitted":now>=row.due?"late":"todo";
 }
-export function makeHomework({db,all,add,get,el,select,field,button,controls,page,download,subjectName,subjects6,labels,showQuiz,lessonFor,study,showLesson}){
+export function makeHomework({db,all,add,get,el,select,field,button,controls,page,download,subjectName,subjects6,labels,showQuiz,openTimetable,lessonFor,study,showLesson}){
  let profilesDb;
  const profiles=async()=>listLocal(await (profilesDb??=openPilotDb().catch(e=>{profilesDb=null;throw e})), "profiles");
  function active(people){
@@ -53,6 +52,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
  async function admin(notice="",itemId=""){
   window.setActive?.("assignments");
   const {root}=page("Giao bài có hạn nộp",notice);
+  root.append(controls(button("Xếp thời khóa biểu",openTimetable)));
   const [items,people,rows]=await Promise.all([all("items"),profiles(),all("work")]);
   if(!root.isConnected)return;
   const exams=items.filter(x=>x.kind!=="lesson"&&x.published).sort((a,b)=>b.at-a.at);
@@ -175,15 +175,20 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   const {people,id,rows}=data;
   if(!root.isConnected)return;
   const now=Date.now();
-  const due=rows.filter(r=>status(r,now)==="todo"&&r.due<=endToday(now));
-  const next=rows.find(r=>status(r,now)==="todo");
+  const due=rows.filter(r=>status(r,now)==="todo");
   const late=rows.filter(r=>status(r,now)==="late").length;
-  onStart(next,data);
+  onStart(due[0],data);
   if(!id){root.append(el("p",people.length?"Chọn hồ sơ trong mục Bài được giao để xem đúng môn của em.":"Chưa có hồ sơ trên máy này. Em vẫn có thể tự học theo môn.","meta"));return}
-  if(!due.length)root.append(el("p",next?"Bài sắp đến hạn":"Không có bài đến hạn hôm nay.","meta"));
-  if(late)root.append(el("p",late+" bài quá hạn.","meta"),button("Xem bài quá hạn",()=>student(id,"late")));
-  (due.length?due.slice(0,3):next?[next]:[]).forEach(r=>addCard(root,r));
-  if(due.length>3)root.append(el("p","Còn "+(due.length-3)+" bài hôm nay trong danh sách đầy đủ.","meta"));
+  const grid=el("div",null,"study-pending-grid");
+  for(const row of due.slice(0,4)){
+   const n=el("article",null,"study-pending-item"),copy=el("div");
+   copy.append(el("h3",row.title),el("p","Hạn nộp: "+deadlineText(row.due),"meta"),el("p",subjectName(row.subject),"meta"));
+   const go=button("Làm bài",()=>open(row.id,row.learnerId),true);go.setAttribute("aria-label","Làm bài · "+row.title);
+   n.append(copy,go);grid.append(n);
+  }
+  if(due.length)root.append(grid);else root.append(el("p","Không có bài nào đang chờ làm.","meta"));
+  if(late)root.append(controls(el("span",late+" bài quá hạn.","meta"),button("Xem bài quá hạn",()=>student(id,"late"))));
+  if(due.length>4)root.append(el("p","Còn "+(due.length-4)+" bài trong danh sách đầy đủ.","meta"));
  }
  async function open(id,learnerId){
   const row=await get("work",id);

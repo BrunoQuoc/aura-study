@@ -15,3 +15,9 @@ Phong cách xanh navy, ưu tiên bài đang học, việc cần làm và nút v�
 ## Giao diện chung cho Học sinh và Quản trị
 
 Hai trang dùng chung tông navy, kiểu thanh điều hướng, nút và nhãn vai trò. Tổng quan Học sinh vẫn ưu tiên việc học, còn Tổng quan Quản trị ưu tiên ba công việc: chuẩn bị học liệu, soạn bài và giao bài. Quản trị mở màn Học sinh trong tab riêng; hồ sơ, PDF và bài giao dùng kho trên cùng trình duyệt như trước. Không chuyển dữ liệu giữa thiết bị.
+
+## Bài tập cần làm và Thời khóa biểu
+
+- Tổng quan Học sinh đưa tối đa bốn bài chưa làm còn hạn lên đầu, theo hạn gần nhất. **Làm bài** mở đề được giao; **Xem tất cả bài được giao** mở danh sách đầy đủ.
+- **Thời khóa biểu** xem từng ngày theo tuần, tách buổi sáng/buổi chiều và mục hạn nộp riêng. **Mở bài học** chỉ hiện khi tiết đã gắn chính xác một bài SGK. Không nhập lịch hoặc dữ liệu từ QLMS.
+- **Quản trị → Hồ sơ & giao bài → Xếp thời khóa biểu** thêm/sửa/xóa tiết theo hồ sơ học sinh. Cấu hình lịch lặp theo tuần trên cùng trình duyệt, không đặt lại bài giao hoặc điểm.

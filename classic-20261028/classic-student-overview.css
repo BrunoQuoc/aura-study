@@ -37,3 +37,27 @@
 @media(max-width:390px){.student-shell .aura-course-tile{gap:6px;padding:8px}.student-shell .aura-course-mark{width:29px;height:29px}.student-shell .aura-home-metric p{font-size:.7rem}}
 .student-shell .aura-overview .hub-today .hub-item>strong{display:block;margin:0 0 8px}
 .student-shell .aura-overview .hub-today .hub-item>.btn{margin:0 7px 5px 0;white-space:normal}
+.student-shell .aura-overview .study-overview-grid{grid-template-columns:minmax(0,1fr);margin:0}
+.study-pending h2{margin:0 0 12px;font-size:1.25rem}
+.study-pending-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.study-pending-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid #dae3f1;border-radius:13px;min-width:0}
+.study-pending-item>div{min-width:0;overflow-wrap:anywhere}
+.study-pending-item h3{font-size:.97rem;line-height:1.35;margin:0 0 4px}
+.study-pending-item p{margin:4px 0}
+.study-pending-item>.btn{flex-shrink:0;white-space:normal}
+.weekly-header{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:8px}
+.weekly-header .study-week-range{min-width:104px;text-align:center;margin:0}
+.weekly-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:12px 0}
+.weekly-days .weekly-day{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:70px;padding:6px 2px;border-radius:12px;white-space:normal;text-align:center;line-height:1.2;font-size:.8rem}
+.weekly-days .weekly-day span{font-size:.72rem}
+.weekly-days .weekly-day small{font-size:.62rem}
+.aura-overview .weekly-session{padding:8px 10px}
+.weekly-session summary{font-weight:750;cursor:pointer}
+.weekly-period{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;min-height:48px;padding:8px;border-top:1px solid #dee4ef;margin-top:7px}
+.weekly-period-name{overflow-wrap:anywhere}
+.weekly-period-name small{display:block}
+.weekly-period-number{color:#354d9c;font-weight:700;font-size:.8rem}
+.weekly-period-empty{font-size:.72rem}
+.weekly-deadlines{border-top:1px solid #dee4ef;margin-top:12px;padding-top:9px}
+.weekly-deadlines h4,.study-week-list>h4{margin:8px 0}
+@media(max-width:620px){.study-pending-grid{grid-template-columns:minmax(0,1fr)}.weekly-days{gap:3px}.weekly-days .weekly-day{font-size:.72rem}.weekly-days .weekly-day small,.weekly-days .weekly-day span{font-size:.63rem}.weekly-period .btn{font-size:.69rem;padding:6px}}

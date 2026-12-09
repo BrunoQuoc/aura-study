@@ -39,7 +39,7 @@ const {chromium}=require('playwright-core');
   await a.getByLabel(/Hạn nộp/).fill('2026-12-09T20:30');await click(a,'Giao đề');
   await a.getByText('Đã giao đề cho Hồ sơ A.',{exact:true}).waitFor();
   await p.goto(base+'student-direct.html');
-  await p.getByRole('heading',{name:'Cần làm hôm nay'}).waitFor();
+  await p.getByRole('heading',{name:'Bài tập cần làm'}).waitFor();
   await p.locator('[data-study-nav=assignments]').click();
   await p.getByLabel('Hồ sơ xem bài').selectOption({label:'Hồ sơ B'});
   await p.getByText('Không có bài nào ở mục này.',{exact:true}).waitFor();
