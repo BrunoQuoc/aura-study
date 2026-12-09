@@ -33,3 +33,9 @@
 .hub .library-grid>.hub-item{display:grid;justify-items:start;gap:10px;margin:0}
 .hub .library-shelf button{text-align:left;white-space:normal}
 .hub .library-shelf .hub-item>p{margin:6px 0}
+.student-shell .study-resume:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;margin:14px 0;background:#6075eb12;border:1px solid #6c7ff570;border-radius:12px}
+.student-shell .study-resume>div{min-width:0;overflow-wrap:anywhere}
+.student-shell .study-resume h3{margin:0 0 4px}
+.student-shell .study-resume p{margin:4px 0}
+.student-shell .study-resume-lesson{font-weight:700}
+.student-shell .study-resume a{display:inline-flex;align-items:center;min-height:44px}

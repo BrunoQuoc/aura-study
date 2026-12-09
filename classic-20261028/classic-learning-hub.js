@@ -4,7 +4,7 @@ import {books,chapters,numbers,byNumber} from "./classic-math6-curriculum.js";
 
 import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=10";
 
-import {makeHomework,deadlineText} from "./classic-homework.js?v=2";
+import {makeHomework,deadlineText} from "./classic-homework.js?v=3";
 
 const subjects6=[{id:"toan",title:"Toán"},...subjects];
 const subjectName=id=>subjects6.find(s=>s.id===id)?.title??"Môn khác";
@@ -137,6 +137,35 @@ function setup(){
   location.hash=hash;
  }
  if(!isAdmin)window.AURA_STUDENT_HUB={catalog:openCatalog,library:()=>openLibrary("books"),practice:()=>openLibrary("exams")};
+ const resumeKey=id=>"classic-resume-v1:"+(id?"profile:"+id:"guest");
+ let visitSequence=0;
+ async function rememberLesson(ref){
+  const seq=++visitSequence;
+  try{
+   const id=await hw.currentProfile();
+   if(seq===visitSequence)localStorage.setItem(resumeKey(id),ref);
+  }catch{}
+ }
+ async function mountResume(root){
+  try{
+   const id=await hw.currentProfile();
+   await lastVisit;
+   if(!root.isConnected)return;
+   const ref=localStorage.getItem(resumeKey(id)),lesson=matchRef(ref);
+   if(!lesson)return;
+   const {subject,group,item}=lesson,info=el("div");
+   info.append(el("h3","Bài học gần nhất"),el("p",subjectName(subject)+" · "+units(subject)[group].title,"meta"),
+    el("p",item.number+(item.title?" · "+item.title:""),"study-resume-lesson"));
+   const link=el("a","Học tiếp","btn primary");
+   link.href=pathFor(ref);
+   link.addEventListener("click",e=>{
+    if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();showLesson(ref);
+   });
+   root.append(info,link);root.hidden=false;
+  }catch{}
+ }
+ let lastVisit=Promise.resolve();
  function mount(){
   if(app.querySelector("#classic-learning-hub-entry"))return;
   const entry=el("section",null,"card hub");entry.id="classic-learning-hub-entry";entry.dataset.hubPage="";
@@ -158,8 +187,9 @@ function setup(){
   const oldFraction=previousTools?.querySelector("#classic-assignment-entry button");
   previousTools?.remove();
   app.querySelector(":scope > .sectionhead")?.remove();app.querySelector(":scope > .subjects")?.remove();
+  const resume=el("section",null,"study-resume");resume.hidden=true;resume.setAttribute("aria-label","Học tiếp");
   const today=el("div",null,"hub-today");today.append(el("h3","Cần làm hôm nay"));
-  entry.append(el("h2","Học và luyện đề"),el("p","Đọc bài giảng → làm câu luyện → làm đề được giao. Đề và tài liệu đúng chủ đề nằm ngay trong từng bài.","meta"),today,
+  entry.append(el("h2","Học và luyện đề"),el("p","Đọc bài giảng → làm câu luyện → làm đề được giao. Đề và tài liệu đúng chủ đề nằm ngay trong từng bài.","meta"),resume,today,
    controls(button("Học theo SGK",openCatalog,true),button("Bài được giao",()=>hw.student()),button("Thư viện",()=>openLibrary("books"))),status);
   const more=el("details",null,"study-more");
   more.append(el("summary","Tài liệu và công cụ khác"),controls(
@@ -167,6 +197,7 @@ function setup(){
    button("Công cụ tạo đề cũ",()=>window.generator())));
   entry.append(more);
   if(hero)hero.after(entry);else app.prepend(entry);
+  mountResume(resume);
   hw.spotlight(today,row=>{
    if(!row)return;
    next=row;
@@ -430,6 +461,7 @@ function setup(){
  }
  async function mountResources(root,ref){
   if(!matchRef(ref)||root.querySelector(".lesson-resources"))return;
+  lastVisit=rememberLesson(ref);
   const block=el("section",null,"hub lesson-resources");block.dataset.hubPage="";
   const status=el("p","","meta");status.setAttribute("role","status");
   const content=el("div");

@@ -17,6 +17,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   const saved=localStorage.getItem(choiceKey);
   return people.some(p=>p.id===saved)?saved:people.length===1?people[0].id:"";
  }
+ async function currentProfile(){return active(await profiles())}
  function remember(id){try{localStorage.setItem(choiceKey,id)}catch{}}
  function pick(people,title,initial=""){
   const s=select([["","Chọn học sinh"],...people.map(p=>[p.id,p.name])]);s.value=initial;
@@ -205,5 +206,5 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
    root.append(field("Bài làm của em",answer),button("Nộp bài được giao",()=>submit(null,answer.value),true));
   }
  }
- return {admin,student,spotlight,context,addCard};
+ return {admin,student,spotlight,context,addCard,currentProfile};
 }
