@@ -31,10 +31,11 @@ function pdfOf(lines){
   await click(a,'Nhập PDF bên ngoài');await a.getByLabel('Loại tài liệu').selectOption('test');
   await a.getByLabel('Tên tài liệu').fill('Đề gợi ý phân số');
   await a.getByLabel(/Tệp PDF bên ngoài/).setInputFiles({name:'phan-so-mau.pdf',mimeType:'application/pdf',
-   buffer:pdfOf(['Câu 1. Tính 3/4 + 1/2','A. 1','B. 5/4','C. 7/4','D. 1/4','Câu 2. Hình vẽ bên có bao nhiêu cạnh?','A. 3','B. 4','C. 5','D. 6'])});
-  await a.getByText('Gợi ý giải theo chương trình lớp 6',{exact:true}).click();
-  await click(a,'Đọc PDF và gợi ý đáp án');
+   buffer:pdfOf(['Câu 1. Tính 3/4 + 1/2','A. 1','B. 5/4','C. 7/4','D. 1/4','Câu 2. Hình vuông có bao nhiêu góc?','A. 3','B. 4','C. 5','D. 6'])});
+  // Selecting a PDF opens conversion and extracts the questions without a second click.
   await a.getByText(/Quy đồng mẫu số 4/).waitFor();
+  await click(a,'Lưu đề làm trên web');
+  await a.getByText(/Chưa có bộ câu hỏi đã kiểm tra/).waitFor();
   assert.equal(await a.getByLabel('Đáp án câu 1',{exact:true}).inputValue(),'1');
   assert.equal(await a.getByLabel('Đáp án câu 2',{exact:true}).inputValue(),'');
   assert.deepEqual(downloads.sort(),['pdf.min.mjs','pdf.worker.min.mjs']);
@@ -45,7 +46,7 @@ function pdfOf(lines){
   await click(a,'Đọc PDF và gợi ý đáp án');await a.getByLabel('Đáp án câu 2',{exact:true}).waitFor();
   await a.getByLabel('Đáp án câu 2',{exact:true}).selectOption('1');
   await click(a,'Dùng bộ đáp án đã kiểm tra');assert.equal(await a.getByLabel(/Đáp án trắc nghiệm/).inputValue(),'B B');
-  await click(a,'Lưu PDF làm bản nháp');
+  await click(a,'Lưu đề làm trên web');
   await p.goto(base+'student-direct.html#thu-vien-de-luyen');
   await p.getByText(/Chưa có đề luyện/).waitFor();
   await a.getByText('Đề gợi ý phân số · Bản nháp',{exact:true}).click();
@@ -63,17 +64,23 @@ function pdfOf(lines){
   await p.goto(base+'student-direct.html#bai-duoc-giao');
   await p.getByLabel('Hồ sơ xem bài').selectOption({label:'Hồ sơ QA giải đề'});
   await click(p,'Làm bài · Đề gợi ý phân số');
+  await p.getByRole('group',{name:'Câu 1 · Tính 3/4 + 1/2',exact:true}).waitFor();
+  await p.getByRole('group',{name:'Câu 2 · Hình vuông có bao nhiêu góc?',exact:true}).waitFor();
+  assert.equal(await p.getByRole('button',{name:'Tải PDF đề gốc',exact:true}).isVisible(),false);
   await p.getByRole('radio',{name:'B. 5/4',exact:true}).check();await p.getByRole('radio',{name:'B. 4',exact:true}).check();
   await click(p,'Nộp bài được giao');await see(p,'Đã chấm · 10/10 · 2/2 câu đúng');
   await a.reload();await click(a,'Đến mục chấm điểm');await a.getByLabel('Chỉ hiện bài chờ chấm').check();await see(a,'Không có bài chờ chấm.');
   await a.goto(base+'admin-direct.html#thu-vien');await click(a,'Nhập PDF bên ngoài');
   await a.getByLabel('Loại tài liệu').selectOption('test');
   await a.getByLabel(/Tệp PDF bên ngoài/).setInputFiles({name:'khong-co-lop-chu.pdf',mimeType:'application/pdf',buffer:pdfOf([])});
-  await a.getByText('Gợi ý giải theo chương trình lớp 6',{exact:true}).click();
-  await click(a,'Đọc PDF và gợi ý đáp án');
   await a.getByText(/PDF có trang không đọc được chữ/).waitFor();
+  await click(a,'Lưu đề làm trên web');
+  await a.getByText(/Chưa có bộ câu hỏi đã kiểm tra/).waitFor();
   assert.equal(await a.getByLabel(/Đáp án trắc nghiệm/).inputValue(),'');
+  await a.getByLabel('Văn bản câu hỏi để đối chiếu').fill('Câu 1. Tính 1 + 1\nA. 0 B. 2 C. 3');
+  await click(a,'Gợi ý từ phần chữ');await click(a,'Dùng bộ đáp án đã kiểm tra');
+  await click(a,'Lưu đề làm trên web');await a.getByText('khong-co-lop-chu.pdf · Bản nháp',{exact:true}).waitFor();
   assert.deepEqual(errors,[]);
-  console.log('PASS: digital PDF read locally using two verified scripts, checked arithmetic and ambiguous figure, manual resolution, draft isolation, assignment and 10/10 automatic grading.');
+  console.log('PASS: digital PDF read locally using two verified scripts, automatic conversion, manually verified choices, rejection before review, draft isolation, assignment, 10/10 grading without downloading the PDF and scan with manual transcription.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

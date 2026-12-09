@@ -1,4 +1,4 @@
-import {examSuggestions} from "./classic-exam-suggestions.js?v=1";
+import {examSuggestions} from "./classic-exam-suggestions.js?v=2";
 import {pageHeader} from "./classic-page-theme.js?v=1";
 import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
 import outline from "./classic-grade6-outline.js?v=2";
@@ -106,6 +106,9 @@ function download(row){
  if(!row.pdf)return;
  const url=URL.createObjectURL(row.pdf);const a=el("a");a.href=url;a.download=row.fileName;
  a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+function isWebExam(row){
+ return !!row.pdf&&row.questions.length>0&&(row.webExam===true||row.questions.some(q=>!q.options.every((o,i)=>o===alphabet[i])));
 }
 function keyQuestions(raw){
  const s=raw.trim();
@@ -356,6 +359,7 @@ function setup(){
     el("p",subjectName(subject)+" · "+row.scope+" · "+labels[kind],"meta"));
    if(row.pdf)details.append(controls(button("Tải PDF gốc",()=>download(row)),
     button("Soạn bài từ PDF này",()=>window.AURA_CLASSIC_SOURCES?.composeFrom("aura-hub-"+row.id))));
+   if(isWebExam(row))details.append(el("p","Làm trực tiếp trên web · "+row.questions.length+" câu","meta"));
    if(row.questions.length){
     const check=el("details");check.append(el("summary","Xem câu hỏi và đáp án"));
     const ol=el("ol");
@@ -470,27 +474,47 @@ function setup(){
   const keyLabel=field("Đáp án trắc nghiệm theo thứ tự (không bắt buộc)",key);
   const selectedFile=()=>older.find(r=>r.id===reuse.value)?.pdf??file.files?.[0];
   const assistant=examSuggestions({el,button,field,controls,key,selection:p.selection,source:selectedFile});
-  p.inputs.forEach(input=>input.addEventListener("change",()=>assistant.reset()));
-  file.addEventListener("change",()=>assistant.reset(true));reuse.addEventListener("change",()=>assistant.reset(true));
-  const desc=el("p","","meta");
-  function explain(){assistant.box.hidden=keyLabel.hidden=kind.value==="lesson";assistant.reset();desc.textContent=kind.value==="lesson"
-   ?"Bài giảng được lưu và tải về dưới dạng PDF."
-   :"Có đáp án: học sinh xem PDF, chọn A/B/C/D trên web để chấm điểm. Không có đáp án: chỉ tải PDF, không chấm."}
+  const desc=el("p","","meta"),ready=el("p",null,"meta");
+  const saveWeb=button("Lưu đề làm trên web",()=>save(true),true);
+  const saveOriginal=button("Lưu PDF làm bản nháp",()=>save(false));
+  let saving=false;
+  assistant.box.addEventListener("exam-conversion",e=>{
+   ready.textContent=e.detail?"Sẵn sàng lưu bản nháp làm trực tiếp.":"Hãy kiểm tra câu hỏi, chọn đáp án đúng và bấm Dùng bộ đáp án đã kiểm tra.";
+  });
+  function refresh(clearText){
+   assistant.reset(clearText);
+   if(kind.value!=="lesson"&&selectedFile())void assistant.readPdf();
+  }
+  p.inputs.forEach(input=>input.addEventListener("change",()=>{if(kind.value!=="lesson")assistant.rescope();}));
+  file.addEventListener("change",()=>refresh(true));reuse.addEventListener("change",()=>refresh(true));
+  function explain(){
+   const lesson=kind.value==="lesson";
+   assistant.box.hidden=keyLabel.hidden=ready.hidden=saveWeb.hidden=lesson;
+   desc.textContent=lesson?"Bài giảng được lưu như tài liệu PDF."
+    :"AURA tự đọc phần chữ của PDF trắc nghiệm và tạo câu hỏi để học sinh làm ngay trên web. PDF gốc được giữ để đối chiếu.";
+   refresh(true);
+  }
   kind.onchange=explain;explain();
   root.append(el("h3","Thêm đề thi, bài kiểm tra hoặc bài giảng PDF"),
    el("p","Chọn môn, chương và một bài cụ thể để PDF hiện trong đúng bài SGK, ở bất kỳ môn nào đang có.","meta"),controls(field("Loại tài liệu",kind),field("Tên tài liệu",title)),
-   p.container,field("Tệp PDF bên ngoài (tối đa 15 MiB)",file),reuseLabel,desc,assistant.box,keyLabel,
-   button("Lưu PDF làm bản nháp",async()=>{
-    const previous=older.find(r=>r.id===reuse.value);
-    const f=previous?.pdf??file.files?.[0];
+   p.container,field("Tệp PDF bên ngoài (tối đa 15 MiB)",file),reuseLabel,desc,assistant.box,ready,saveWeb,
+   keyLabel,saveOriginal);
+  async function save(webOnly){
+   if(saving)return;
+   saving=true;
+   try{
+    const previous=older.find(r=>r.id===reuse.value),f=selectedFile(),type=kind.value,approved=assistant.approved();
     if(!f||f.size<5||f.size>15*1024*1024||(!previous&&!f.name.toLowerCase().endsWith(".pdf"))||await f.slice(0,5).text()!=="%PDF-")
      throw Error("Chọn tệp PDF hợp lệ, tối đa 15 MiB.");
-    const questions=kind.value==="lesson"?[]:assistant.approved()??keyQuestions(key.value);
+    if(f!==selectedFile()||type!==kind.value||approved!==assistant.approved())throw Error("Thông tin đề vừa thay đổi. Hãy kiểm tra và bấm lưu lại.");
+    if(webOnly&&(!approved||type==="lesson"))throw Error("Chưa có bộ câu hỏi đã kiểm tra. Hãy đối chiếu nội dung và xác nhận đáp án trước khi lưu đề làm trên web.");
+    const questions=type==="lesson"?[]:approved??keyQuestions(key.value);
     const {subject,scope,ref}=p.selection();
-    await add("items",{id:crypto.randomUUID(),at:Date.now(),kind:kind.value,subject,scope,lessonRef:ref,title:title.value.trim()||previous?.title||f.name||"Tài liệu PDF",
-     questions,pdf:new Blob([f],{type:"application/pdf"}),fileName:f.name||"tai-lieu.pdf",published:false});
-    await adminPage("import","Đã lưu PDF làm bản nháp. Tệp vẫn nằm trên máy này.",ref);
-   },true));
+    await add("items",{id:crypto.randomUUID(),at:Date.now(),kind:type,subject,scope,lessonRef:ref,title:title.value.trim()||previous?.title||f.name||"Tài liệu PDF",
+     questions,...(approved&&type!=="lesson"?{webExam:true}:{}),pdf:new Blob([f],{type:"application/pdf"}),fileName:f.name||"tai-lieu.pdf",published:false});
+    await adminPage("import",approved&&type!=="lesson"?"Đã lưu đề làm trên web ở bản nháp. Mở đề vừa lưu và chọn Hiện cho học sinh.":"Đã lưu PDF làm bản nháp. Tệp vẫn nằm trên máy này.",ref);
+   }finally{saving=false;}
+  }
  }
  async function studentPage(initialSubject="",initialTab="all",practice=false){
   const token=++view;const {root,msg}=page(practice?"Luyện đề":"Thư viện lớp 6");
@@ -674,7 +698,11 @@ function setup(){
    assignment?button("Về bài được giao",assignment.back):button("Về kho đề",()=>studentPage(row.subject,"exams",true)),
    ...(returnRef?[button("Về bài SGK",()=>showLesson(returnRef),true)]:[])));
   if(assignment)root.append(el("p","Hạn nộp: "+deadlineText(assignment.row.due),"meta"));
-  if(row.pdf)root.append(el("p","Đọc đề trong PDF rồi chọn đáp án dưới đây.","meta"),button("Tải PDF đề gốc",()=>download(row)));
+  if(isWebExam(row)){
+   root.append(el("p","Làm từng câu ngay bên dưới, rồi bấm Nộp bài.","meta"));
+   const original=el("details");original.append(el("summary","PDF gốc để đối chiếu (nếu cần)"),button("Tải PDF đề gốc",()=>download(row)));
+   root.append(original);
+  }else if(row.pdf)root.append(el("p","Đọc đề trong PDF rồi chọn đáp án dưới đây.","meta"),button("Tải PDF đề gốc",()=>download(row)));
   const result=assignment?.row.result;
   if(result){
    root.append(el("p","Đã chấm · "+result.score+"/10 · "+result.correct+"/"+result.total+" câu đúng"));
@@ -682,7 +710,7 @@ function setup(){
   }
   const fields=row.questions.map((q,i)=>{
    const box=el("fieldset",null,"hub-question");box.append(el("legend",(row.kind==="auto"?(i+1)+". ":"")+q.prompt));
-   const labelChoices=row.kind==="auto"||!q.options.every((value,j)=>value===alphabet[j]);
+   const labelChoices=row.kind==="auto"||isWebExam(row)||!q.options.every((value,j)=>value===alphabet[j]);
    const radios=q.options.map((choice,j)=>{
     const input=el("input");input.type="radio";input.name="q"+i;input.value=String(j);
     const label=el("label");label.append(input,document.createTextNode(" "+(labelChoices?alphabet[j]+". ":"")+choice));box.append(label);return input;
