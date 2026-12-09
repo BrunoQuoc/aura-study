@@ -99,30 +99,77 @@ function sourceLink(root,volume){
  const a=node("a","Đối chiếu SGK Toán 6, Tập "+volume+" tại NXB");a.href=books[volume-1];a.target="_blank";a.rel="noopener noreferrer";
  root.append(node("p","AURA biên soạn ví dụ và bài luyện theo chủ đề, không chép bài tập nguyên văn từ SGK.","meta"),a);
 }
-function curriculum(){
- const root=openPage("Toán 6 theo chương","Kết nối tri thức · 2 tập · 9 chương · 43 bài có đánh số","Về danh sách môn",()=>otherSubjects.index());
- if(!root)return;
- for(let v=1;v<=2;v++){
-  root.append(node("h3","Tập "+v));
-  const list=node("div",undefined,"guided-chapter-grid");
-  chapters.forEach((c,i)=>{if(c.volume===v){
-   const card=node("div",undefined,"guided-chapter-card");
-   card.append(button("Chương "+c.roman+" · "+c.title,()=>openChapter(i),false),node("p",numbers(c).length+" bài · Bài "+c.start+" đến "+c.end,"meta"));list.append(card);
-  }});
-  root.append(list);sourceLink(root,v);
+function mathNav(title,eyebrow,subtitle,backLabel,back,details=[]){
+ const app=document.getElementById("app");if(!app)return null;
+ if(document.body.classList.contains("student-shell"))window.setActive?.("lessons");
+ const root=node("section",undefined,"classic-workspace math-nav");
+ const backButton=button(backLabel,back,false);backButton.className="math-nav-back";
+ const backIcon=node("span","←");backIcon.setAttribute("aria-hidden","true");backButton.prepend(backIcon);
+ const hero=node("header",undefined,"math-nav-hero"),intro=node("div",undefined,"math-nav-intro");
+ const h=node("h2",title);h.tabIndex=-1;
+ intro.append(node("p",eyebrow,"math-nav-kicker"),h,node("p",subtitle,"math-nav-subtitle"));
+ if(details.length){
+  const stats=node("dl",undefined,"math-nav-stats");
+  for(const [value,label] of details){
+   const stat=node("div");stat.append(node("dt",label),node("dd",String(value)));stats.append(stat);
+  }
+  intro.append(stats);
  }
+ const mark=node("div",undefined,"math-nav-mark");mark.setAttribute("aria-hidden","true");
+ for(const symbol of ["+","×","÷","−"])mark.append(node("span",symbol));
+ hero.append(intro,mark);root.append(backButton,hero);
+ app.replaceChildren(root);h.focus();return root;
+}
+function mathNavArrow(){
+ const arrow=node("span","›","math-nav-arrow");arrow.setAttribute("aria-hidden","true");return arrow;
+}
+function volumeSource(v){
+ const a=node("a","Xem SGK tại NXB","math-nav-source");a.href=books[v-1];a.target="_blank";a.rel="noopener noreferrer";
+ a.setAttribute("aria-label","Xem SGK Toán 6, Tập "+v+" tại NXB (mở thẻ mới)");
+ const external=node("span","↗︎");external.setAttribute("aria-hidden","true");a.append(external);return a;
+}
+function curriculum(){
+ const root=mathNav("Toán 6 theo chương","BÀI HỌC / TOÁN 6","Bộ sách Kết nối tri thức với cuộc sống. Chọn một chương để bắt đầu học.","Về danh sách môn",()=>otherSubjects.index(),[
+  [books.length,"Tập"],[chapters.length,"Chương"],[chapters.reduce((total,c)=>total+numbers(c).length,0),"Bài học"]
+ ]);
+ if(!root)return;
+ for(let v=1;v<=books.length;v++){
+  const entries=chapters.map((c,i)=>({c,i})).filter(({c})=>c.volume===v);
+  const block=node("section",undefined,"math-nav-volume");block.dataset.volume=String(v);
+  const head=node("div",undefined,"math-nav-volume-head"),label=node("div");
+  const title=node("h3","Tập "+v);title.id="math-nav-volume-"+v;block.setAttribute("aria-labelledby",title.id);
+  label.append(title,node("p",entries.length+" chương · "+entries.reduce((total,{c})=>total+numbers(c).length,0)+" bài học"));
+  head.append(label,volumeSource(v));block.append(head);
+  const list=node("ul",undefined,"math-nav-grid");
+  for(const {c,i} of entries){
+   const item=node("li"),card=button("",()=>openChapter(i));card.className="math-nav-tile";
+   card.setAttribute("aria-label","Chương "+c.roman+" · "+c.title);
+   const caption=node("span",numbers(c).length+" bài · Bài "+c.start+"–"+c.end,"math-nav-caption");
+   caption.id="math-nav-caption-"+i;card.setAttribute("aria-describedby",caption.id);
+   card.append(node("span","Chương "+c.roman,"math-nav-number"),node("strong",c.title),caption,mathNavArrow());
+   item.append(card);list.append(item);
+  }
+  block.append(list);root.append(block);
+ }
+ root.append(node("p","Ví dụ và câu luyện do AURA biên soạn theo chủ đề SGK.","math-nav-note"));
 }
 function openChapter(index){
  const c=chapterAt(index);if(!c)return curriculum();
- const root=openPage("Chương "+c.roman+" · "+c.title,"Toán 6 · Tập "+c.volume+" · Chọn bài theo thứ tự trong sách","Về danh sách chương",curriculum);
+ const root=mathNav("Chương "+c.roman+" · "+c.title,"TOÁN 6 / TẬP "+c.volume,numbers(c).length+" bài học · Bài "+c.start+"–"+c.end,"Về danh sách chương",curriculum);
  if(!root)return;
- const list=node("div",undefined,"guided-chapter-grid");
+ const block=node("section",undefined,"math-nav-volume");block.dataset.volume=String(c.volume);
+ const head=node("div",undefined,"math-nav-volume-head"),label=node("div");
+ const title=node("h3","Danh sách bài học");title.id="math-nav-chapter-lessons";block.setAttribute("aria-labelledby",title.id);
+ label.append(title,node("p","Chọn bài để xem bài giảng, ví dụ và luyện nhanh."));
+ const reviewButton=button("Ôn chương "+c.roman,()=>review(index));reviewButton.className="math-nav-review";
+ head.append(label,reviewButton);
+ const list=node("ul",undefined,"math-nav-list");
  for(const n of numbers(c)){
   const title=n===23?"Phân số bằng nhau và rút gọn":byNumber(n).title;
-  const panel=node("div",undefined,"guided-chapter-card");panel.append(button("Bài "+n+" · "+title,()=>openLesson(n,index),false));list.append(panel);
+  const item=node("li"),row=button("",()=>openLesson(n,index));row.className="math-nav-row";row.setAttribute("aria-label","Bài "+n+" · "+title);
+  row.append(node("span","Bài "+n,"math-nav-number"),node("strong",title),mathNavArrow());item.append(row);list.append(item);
  }
- root.append(list,button("Ôn chương "+c.roman,()=>review(index)));
- sourceLink(root,c.volume);
+ block.append(head,list);root.append(block,volumeSource(c.volume));
 }
 function openLesson(n,index){
  if(n===23)return lesson(()=>openChapter(index));

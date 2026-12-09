@@ -25,7 +25,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.equal(await p.locator('.guided-chapter-card').count(),8);
   await p.getByRole("button",{name:"Toán",exact:true}).click();
   await p.getByRole("heading",{name:"Toán 6 theo chương",exact:true}).waitFor();
-  assert.equal(await p.locator('.guided-chapter-card').count(),9);
+  assert.equal(await p.locator('.math-nav-tile').count(),9);
   await p.getByRole("button",{name:"Về danh sách môn",exact:true}).click();
   assert.equal(await p.locator('.guided-chapter-card').count(),8);
   await p.getByRole("button",{name:"Về Tổng quan",exact:true}).click();
@@ -85,7 +85,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.equal(program,170);
   await p.getByRole("button",{name:"Toán",exact:true}).click();
   await p.getByRole("heading",{name:"Toán 6 theo chương",exact:true}).waitFor();
-  assert.equal(await p.locator('.guided-chapter-card').count(),9);
+  assert.equal(await p.locator('.math-nav-tile').count(),9);
   await p.goto(base+'student-direct.html#bai-sgk/'+encodeURIComponent('lsdl|Lịch sử · Bài 20'));
   await p.getByRole("heading",{name:/^Lịch sử · Bài 20/}).waitFor();
   await p.getByRole("heading",{name:"4. Kiểm tra nhanh · 2 câu",exact:true}).waitFor();
