@@ -1,0 +1,92 @@
+const {chromium}=require('playwright-core');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN,args:['--disable-background-networking','--no-proxy-server']});
+ try{
+  const c=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const base='https://classic-flow.test/classic-20261028/';
+  await c.route('**/*',r=>{
+   const u=new URL(r.request().url());assert.equal(u.origin,'https://classic-flow.test');
+   const root=path.resolve(__dirname,'../classic-20261028'),f=path.join(root,path.basename(u.pathname));
+   return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.fulfill({status:404});
+  });
+  const [a,p]=await Promise.all([c.newPage(),c.newPage()]);
+  const errors=[];
+  for(const t of [a,p]){t.setDefaultTimeout(8500);t.on('pageerror',e=>errors.push(e.message));await t.clock.setFixedTime(new Date('2026-12-09T03:00:00Z'))}
+  function click(t,name){return t.getByRole('button',{name,exact:true}).click()}
+  const start=p.locator('[data-study-start]');
+  const label=()=>start.textContent();
+  const work=()=>p.locator('#classic-learning-hub-entry').getByRole('button',{name:'Bài được giao',exact:true});
+  await p.goto(base+'student-direct.html');
+  await p.getByText(/Chưa có hồ sơ trên máy này/).waitFor();
+  assert.equal(await label(),'Chọn môn học');
+  assert.equal(await p.getByText('Bắt đầu học Toán',{exact:true}).count(),0);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await start.click();await p.getByRole('heading',{name:'Bài học lớp 6 theo môn'}).waitFor();
+  await a.goto(base+'admin-direct.html#de-va-hoc-lieu');
+  async function make(title,subject,number){
+   await a.getByLabel('Môn học',{exact:true}).selectOption(subject);
+   await a.getByLabel('Chương hoặc chủ đề').selectOption('0');
+   if(number)await a.getByLabel('Phạm vi bài học').selectOption(number);
+   await a.getByLabel('Tên đề tự tạo').fill(title);await a.getByLabel('Số câu').fill('1');
+   await click(a,'Tạo đề nháp');
+   await a.getByText(title+' · Bản nháp',{exact:true}).click();
+   await a.locator('details').filter({has:a.getByText(title+' · Bản nháp',{exact:true})}).getByRole('button',{name:'Hiện cho học sinh',exact:true}).click();
+   await a.getByText(title+' · Đang hiện cho học sinh',{exact:true}).waitFor();
+  }
+  await make('Luyện Khoa học bài 1','khtn','Bài 1');
+  await make('Luyện Tiếng Anh cả chủ đề','anh',null);
+  await a.goto(base+'admin-direct.html#bai-duoc-giao');
+  for(const name of ['Học sinh A','Học sinh B']){
+   await a.getByLabel('Tên hồ sơ học sinh').fill(name);await click(a,'Tạo hồ sơ');
+   await a.getByText('Đã tạo hồ sơ trên trình duyệt này.',{exact:true}).waitFor();
+  }
+  async function give(name,title,due){
+   await a.getByLabel('Học sinh nhận đề').selectOption({label:name});
+   await a.getByLabel('Đề cần giao').selectOption({label:title+' · Đề tự tạo'});
+   await a.getByLabel(/Hạn nộp/).fill(due);await click(a,'Giao đề');
+   await a.getByText('Đã giao đề cho '+name+'.',{exact:true}).waitFor();
+  }
+  await give('Học sinh A','Luyện Tiếng Anh cả chủ đề','2026-12-10T18:00');
+  await give('Học sinh A','Luyện Khoa học bài 1','2026-12-09T20:00');
+  await give('Học sinh B','Luyện Tiếng Anh cả chủ đề','2026-12-09T11:00');
+  await p.goto(base+'student-direct.html');
+  await p.getByText(/Chọn hồ sơ trong mục Bài được giao/).waitFor();assert.equal(await label(),'Chọn môn học');
+  async function choose(name){await work().click();await p.getByLabel('Hồ sơ xem bài').selectOption({label:name});await p.getByRole('heading',{name:'Luyện Tiếng Anh cả chủ đề'}).waitFor();await click(p,'Về trang chủ')}
+  await choose('Học sinh A');
+  await p.locator('[data-study-start]').filter({hasText:'Bắt đầu học Khoa học tự nhiên'}).waitFor();
+  assert.match(await label(),/Khoa học tự nhiên/);
+  await start.click();await p.waitForURL(u=>u.hash==='#bai-sgk/'+encodeURIComponent('khtn|Bài 1'));
+  await p.getByRole('heading',{name:/Bài 1 · /}).waitFor();
+  await click(p,'2. Luyện nhanh');assert.equal(await p.evaluate(()=>document.activeElement.tagName),'H3');
+  await click(p,'3. Đề & tài liệu');
+  const area=p.locator('.lesson-resources');
+  await area.getByRole('heading',{name:'Bài được giao cho bài này'}).waitFor();
+  assert.equal(await area.getByRole('button',{name:'Làm đề · Luyện Khoa học bài 1',exact:true}).count(),0);
+  await click(p,'Làm bài · Luyện Khoa học bài 1');
+  await p.getByRole('radio').first().check();
+  await click(p,'Nộp bài được giao');
+  await p.getByText(/^Đã chấm · /).waitFor();
+  await click(p,'Về bài SGK');await area.getByText('Đã chấm',{exact:true}).waitFor();
+  await p.locator('.mobilebar button').first().click();
+  await p.locator('[data-study-start]').filter({hasText:'Bắt đầu học Tiếng Anh'}).waitFor();
+  await start.click();await p.getByRole('heading',{name:'Tiếng Anh 6',exact:true}).waitFor();
+  await p.locator('.mobilebar button').first().click();
+  await choose('Học sinh B');
+  await p.locator('[data-study-start]').filter({hasText:'Bắt đầu học Tiếng Anh'}).waitFor();
+  assert.equal(await p.getByText('Luyện Khoa học bài 1',{exact:true}).count(),0);
+  const desktop=await c.newPage();
+  desktop.on('pageerror',e=>errors.push(e.message));
+  await desktop.setViewportSize({width:1400,height:900});
+  await desktop.clock.setFixedTime(new Date('2026-12-09T03:00:00Z'));
+  await desktop.goto(base+'student-direct.html');
+  await desktop.getByRole('button',{name:'Bắt đầu học Tiếng Anh',exact:true}).click();
+  await desktop.getByRole('heading',{name:'Tiếng Anh 6',exact:true}).waitFor();
+  await desktop.locator('aside').getByRole('button',{name:/Luyện đề/}).click();
+  await desktop.getByRole('heading',{name:'Luyện đề & học liệu bổ sung'}).waitFor();
+  await desktop.getByRole('button',{name:'Mở bài học liên quan',exact:true}).click();
+  await desktop.getByRole('heading',{name:/Bài 1 · /}).waitFor();
+  assert.deepEqual(errors,[]);
+  console.log('PASS: no default Math, nearest assignment for active learner, exact lesson, practice, submission, next subject and mobile.');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

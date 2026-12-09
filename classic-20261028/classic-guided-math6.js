@@ -1,4 +1,4 @@
-import {createOtherSubjects} from "./classic-grade6-subjects.js?v=4";
+import {createOtherSubjects} from "./classic-grade6-subjects.js?v=5";
 import {sgkReference} from "./classic-math6-sgk.js";
 import {books,chapters,byNumber,chapterAt,numbers} from "./classic-math6-curriculum.js";
 /* Original AURA teaching content aligned to the publisher's Toán 6, Tập 2, Bài 23. */
@@ -162,10 +162,12 @@ if(window.AURA_CLASSIC_READY){
   const i=chapters.findIndex(c=>n>=c.start&&n<=c.end);
   if(i>=0)openLesson(n,i);
  }
- window.AURA_GUIDED_MATH6={mount,openRef};
+ window.AURA_GUIDED_MATH6={mount,openRef,index:otherSubjects.index,openSubject:id=>id==="toan"?curriculum():otherSubjects.openSubject(id)};
  if(document.body.classList.contains("student-shell")&&typeof window.lessons==="function"){
   const base=window.lessons;window.lessons=function(...args){const result=base.apply(this,args);mount(document.getElementById("app"));return result};
   const openHash=()=>{
+   const mSubject=location.hash.match(/^#mon-sgk\/([a-z]+)$/);
+   if(mSubject)return window.AURA_GUIDED_MATH6.openSubject(mSubject[1]);
    if(location.hash==="#bai-giang-phan-so")lesson();
    else if(location.hash==="#toan6-theo-chuong")curriculum();
    else if(location.hash.startsWith("#bai-sgk/")){

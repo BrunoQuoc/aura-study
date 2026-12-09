@@ -17,3 +17,9 @@
 ## Kiểm thử
 
 `node tests/classic-lesson-resources-browser.cjs` với `playwright-core` và `CHROMIUM_BIN`. Kiểm tra trên kích thước điện thoại: bản nháp không hiện, PDF tải được, đề làm và quay lại đúng bài, bài bên cạnh không lẫn, đổi/gỡ liên kết không làm mất kho.
+
+## Luồng Học và luyện đề trên trang học sinh
+
+- Sau khi chọn hồ sơ, nút **Bắt đầu học [môn]** dùng bài chưa nộp có hạn gần nhất, không lấy mặc định Toán. Đề đã gắn bài mở đúng bài đó; đề chỉ gắn môn mở mục lục của môn. Không có bài đang chờ thì nút **Chọn môn học** mở mục lục lớp 6.
+- Trang bài học nối **Học bài → Luyện nhanh → Đề & tài liệu**. Bài được giao đúng chủ đề hiện cùng đề luyện/PDF của bài. Một đề đang giao không có thêm nút luyện tự do ngay trong chính bài đó. Khi nộp xong học sinh có thể về đúng bài để ôn lại.
+- Đề mới lưu liên kết bài SGK tại lúc giao. Đề cũ vẫn tôn trọng bài SGK được gắn trong kho nếu có; không tự suy tên bài từ tiêu đề đề thi. Chỉ dùng hồ sơ và học liệu đã lưu trên trình duyệt đang sử dụng.

@@ -91,5 +91,5 @@ export function createOtherSubjects({node,button,openPage,runQuiz,previous,curri
   if(i<0)return;
   openLesson(subject,groups[i],groups[i].entries.find(r=>r.number===number),authored.get(id+":"+number),i);
  }
- return {index,openRef};
+ return {index,openRef,openSubject};
 }

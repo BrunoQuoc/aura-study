@@ -20,3 +20,10 @@
 .hub.lesson-resources{border-top:1px solid #8895b65e;margin-top:24px;padding-top:10px}
 .hub.lesson-resources .hub-item{display:grid;gap:5px}
 .hub.lesson-resources .hub-item .btn{justify-self:start;white-space:normal;text-align:left}
+.student-shell .hero+.hub{margin-top:16px}
+.student-shell .study-start-hint{margin-top:9px;color:#e8edff;font-size:.9rem;line-height:1.5}
+.student-shell .hero [data-study-start]{white-space:normal;text-align:left}
+.student-shell .hub .study-more{padding:8px 0 0;border:0}
+.student-shell .hub .study-more summary{list-style:revert;cursor:pointer;font-weight:600}
+.lesson-flow .hub-controls>.btn{white-space:normal;text-align:left}
+.guided-lesson :is(h2,h3,.guided-quiz,.lesson-resources){scroll-margin-top:90px}

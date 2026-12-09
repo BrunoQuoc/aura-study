@@ -10,7 +10,7 @@ const titles={todo:"Chưa làm",late:"Quá hạn",submitted:"Đã nộp",graded:
 function status(row,now=Date.now()){
  return row.result?.score!=null?"graded":row.result?"submitted":now>=row.due?"late":"todo";
 }
-export function makeHomework({db,all,add,get,el,select,field,button,controls,page,download,subjectName,labels,showQuiz}){
+export function makeHomework({db,all,add,get,el,select,field,button,controls,page,download,subjectName,labels,showQuiz,lessonFor,study,showLesson}){
  let profilesDb;
  const profiles=async()=>listLocal(await (profilesDb??=openPilotDb().catch(e=>{profilesDb=null;throw e})), "profiles");
  function active(people){
@@ -64,7 +64,15 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
    const [person,personField]=pick(people,"Học sinh nhận đề",people.length===1?people[0].id:"");
    const exam=select(exams.map(x=>[x.id,x.title+" · "+labels[x.kind]]));if(exams.some(x=>x.id===itemId))exam.value=itemId;
    const due=dateInput();
-   root.append(el("h3","Giao đề từ kho"),controls(field("Đề cần giao",exam),personField,field("Hạn nộp (giờ Việt Nam)",due)),
+   const destination=el("p","","meta");
+   const describe=()=>{
+    const item=exams.find(x=>x.id===exam.value);
+    const ref=lessonFor(item?.lessonRef,item?.subject);
+    destination.textContent=ref?"Nút Bắt đầu học sẽ mở "+subjectName(item.subject)+" · "+ref.split("|")[1]+"."
+     :"Đề chưa gắn bài SGK. Nút Bắt đầu học sẽ mở mục lục môn "+subjectName(item?.subject)+".";
+   };
+   describe();exam.addEventListener("change",describe);
+   root.append(el("h3","Giao đề từ kho"),controls(field("Đề cần giao",exam),personField,field("Hạn nộp (giờ Việt Nam)",due)),destination,
     button("Giao đề",async()=>{
      const p=people.find(x=>x.id===person.value);
      if(!p)throw Error("Chọn học sinh nhận đề.");
@@ -72,7 +80,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
      if(!item?.published||item.kind==="lesson")throw Error("Đề không còn sẵn sàng để giao.");
      const now=Date.now(),until=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(due.value)?Date.parse(due.value+"+07:00"):NaN;
      if(!Number.isFinite(until)||until<=now)throw Error("Hạn nộp phải sau thời điểm hiện tại.");
-     await add("work",{id:crypto.randomUUID(),learnerId:p.id,itemId:item.id,title:item.title,subject:item.subject,kind:item.kind,scope:item.scope,at:now,due:until,result:null});
+     await add("work",{id:crypto.randomUUID(),learnerId:p.id,itemId:item.id,title:item.title,subject:item.subject,kind:item.kind,scope:item.scope,lessonRef:lessonFor(item.lessonRef,item.subject),at:now,due:until,result:null});
      return admin("Đã giao đề cho "+p.name+".");
     },true));
   }
@@ -104,16 +112,16 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
  async function student(selected="",filter="all"){
   const {root}=page("Bài được giao");
   root.append(controls(button("Về trang chủ",()=>window.home())));
-  const [people,rows]=await Promise.all([profiles(),all("work")]);
+  const {people,id:current,rows}=await context(selected);
   if(!root.isConnected)return;
   if(!people.length){root.append(el("p","Chưa có hồ sơ. Vào Admin để tạo hồ sơ trên trình duyệt này.","meta"));return}
-  const id=people.some(p=>p.id===selected)?selected:active(people);
+  const id=current;
   if(id)remember(id);
   const [person,personField]=pick(people,"Hồ sơ xem bài",id);
   person.addEventListener("change",()=>{remember(person.value);student(person.value).catch(e=>{const p=root.querySelector("[role=status]");if(p)p.textContent=e.message})});
   root.append(personField);
   if(!id){root.append(el("p","Chọn tên hồ sơ để xem bài của mình.","meta"));return}
-  const mine=rows.filter(x=>x.learnerId===id).sort((a,b)=>a.due-b.due);
+  const mine=rows;
   const nav=controls(button("Tất cả",()=>student(id,"all"),filter==="all"),
    ...Object.entries(titles).map(([k,t])=>button(t+" ("+mine.filter(x=>status(x)===k).length+")",()=>student(id,k),filter===k)));
   root.append(nav);
@@ -121,24 +129,38 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   if(!shown.length)root.append(el("p","Không có bài nào ở mục này.","meta"));
   shown.forEach(row=>addCard(root,row));
  }
- function addCard(root,row){
+ function addCard(root,row,{inLesson=false}={}){
   const state=status(row),n=el("article",null,"hub-item");
   n.append(el("h3",row.title),el("p",subjectName(row.subject)+" · "+labels[row.kind]+" · Hạn "+deadlineText(row.due),"meta"),el("strong",titles[state]));
   if(row.result?.score!=null)n.append(el("p",row.result.score+"/10"));
+  if(!inLesson&&(row.ref||state==="todo"))n.append(button("Mở bài học · "+subjectName(row.subject),()=>study(row)));
   if(state!=="late")n.append(button((state==="todo"?"Làm bài · ":"Xem bài đã nộp · ")+row.title,()=>open(row.id,row.learnerId),state==="todo"));
   root.append(n);
  }
- async function spotlight(root){
-  const [people,rows]=await Promise.all([profiles(),all("work")]);
+ async function context(selected=""){
+  const [people,work]=await Promise.all([profiles(),all("work")]);
+  const id=people.some(p=>p.id===selected)?selected:active(people);
+  const mine=id?work.filter(r=>r.learnerId===id).sort((a,b)=>a.due-b.due||a.at-b.at):[];
+  const refs=new Map();
+  const rows=await Promise.all(mine.map(async r=>{
+   if(r.lessonRef===undefined&&!refs.has(r.itemId))refs.set(r.itemId,get("items",r.itemId));
+   const ref=lessonFor(r.lessonRef??(await refs.get(r.itemId))?.lessonRef,r.subject);
+   return {...r,ref};
+  }));
+  return {people,id,rows};
+ }
+ async function spotlight(root,onStart){
+  const {people,id,rows}=await context();
   if(!root.isConnected)return;
-  const id=active(people),now=Date.now();
-  const due=rows.filter(r=>r.learnerId===id&&status(r,now)==="todo"&&r.due<=endToday(now)).sort((a,b)=>a.due-b.due);
-  const late=rows.filter(r=>r.learnerId===id&&status(r,now)==="late").length;
-  if(!id){root.append(el("p",people.length?"Chọn hồ sơ trong mục Bài được giao.":"Chưa có hồ sơ trên máy này.","meta"));return}
-  const next=rows.filter(r=>r.learnerId===id&&status(r,now)==="todo"&&r.due>endToday(now)).sort((a,b)=>a.due-b.due)[0];
-  if(!due.length)root.append(el("p","Không có bài đến hạn hôm nay."+(next?" Sắp tới: "+next.title+" · "+deadlineText(next.due)+".":""),"meta"));
+  const now=Date.now();
+  const due=rows.filter(r=>status(r,now)==="todo"&&r.due<=endToday(now));
+  const next=rows.find(r=>status(r,now)==="todo");
+  const late=rows.filter(r=>status(r,now)==="late").length;
+  onStart(next);
+  if(!id){root.append(el("p",people.length?"Chọn hồ sơ trong mục Bài được giao để xem đúng môn của em.":"Chưa có hồ sơ trên máy này. Em vẫn có thể tự học theo môn.","meta"));return}
+  if(!due.length)root.append(el("p",next?"Bài sắp đến hạn":"Không có bài đến hạn hôm nay.","meta"));
   if(late)root.append(el("p",late+" bài quá hạn.","meta"),button("Xem bài quá hạn",()=>student(id,"late")));
-  due.slice(0,3).forEach(r=>addCard(root,r));
+  (due.length?due.slice(0,3):next?[next]:[]).forEach(r=>addCard(root,r));
   if(due.length>3)root.append(el("p","Còn "+(due.length-3)+" bài hôm nay trong danh sách đầy đủ.","meta"));
  }
  async function open(id,learnerId){
@@ -146,6 +168,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   if(!row||row.learnerId!==learnerId||learnerId!==active(await profiles()))throw Error("Hãy chọn lại đúng hồ sơ để xem bài.");
   const item=await get("items",row.itemId);
   if(!item)throw Error("Không tìm thấy đề trên máy này.");
+  const ref=lessonFor(row.lessonRef===undefined?item.lessonRef:row.lessonRef,row.subject);
   const back=()=>student(learnerId);
   async function submit(selected,note){
    await update(id,live=>{
@@ -169,9 +192,10 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
    return open(id,learnerId);
   }
   if(!row.result&&status(row)==="late")throw Error("Đã hết hạn nộp bài.");
-  if(item.questions.length)return showQuiz(item,{row,back,submit});
+  if(item.questions.length)return showQuiz(item,{row,back,submit},ref);
   const {root}=page(row.title);
   root.append(controls(button("Về bài được giao",back),button("Tải PDF đề gốc",()=>download(item))));
+  if(ref)root.append(button("Về bài SGK",()=>showLesson(ref)));
   root.append(el("p","Hạn nộp: "+deadlineText(row.due),"meta"));
   if(row.result){
    root.append(el("strong",titles[status(row)]+(row.result.score!=null?" · "+row.result.score+"/10":" · Chờ Admin chấm")),
@@ -181,5 +205,5 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
    root.append(field("Bài làm của em",answer),button("Nộp bài được giao",()=>submit(null,answer.value),true));
   }
  }
- return {admin,student,spotlight};
+ return {admin,student,spotlight,context,addCard};
 }
