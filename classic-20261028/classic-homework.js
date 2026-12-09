@@ -51,8 +51,8 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   })));
  }
  async function admin(notice="",itemId=""){
+  window.setActive?.("assignments");
   const {root}=page("Giao bài có hạn nộp",notice);
-  root.append(controls(button("Về trang chủ",()=>window.home())));
   const [items,people,rows]=await Promise.all([all("items"),profiles(),all("work")]);
   if(!root.isConnected)return;
   const exams=items.filter(x=>x.kind!=="lesson"&&x.published).sort((a,b)=>b.at-a.at);

@@ -61,7 +61,7 @@ function boot(){
  }
  async function show(notice="",mode="all",sourceId=""){
   const panel=make("section",null,"card classic-workspace");const info=make("p",notice,"meta");info.setAttribute("role","status");
-  const titles={all:"Kho dữ liệu & Soạn học liệu",library:"Thư viện tài liệu",lessons:"Bài học",exams:"Đề kiểm tra"};
+  const titles={all:"Kho dữ liệu & Soạn học liệu",library:"Thư viện tài liệu",lessons:"Soạn bài",exams:"Đề kiểm tra"};
   panel.append(make("h2",isAdmin?titles[mode]:"SGK lớp 6 và Học liệu"),action("Về trang chủ",()=>window.home()),info);
   if(isAdmin&&mode==="all"){
    const steps=make("nav",null,"classic-quick-guide");steps.setAttribute("aria-label","Các bước soạn học liệu");

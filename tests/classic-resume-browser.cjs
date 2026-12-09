@@ -20,7 +20,7 @@ const {chromium}=require('playwright-core');
   const noRecord=async()=>{await p.locator('[data-study-start]:enabled').waitFor();assert.equal(await resume.count(),0)};
   const ref=(s,n)=>'#bai-sgk/'+encodeURIComponent(s+'|'+n);
   await p.goto(student);await noRecord();
-  await click(p,'Học theo SGK');await click(p,'Toán');
+  await p.locator('[data-study-nav=lessons]').click();await click(p,'Toán');
   await p.getByRole('button',{name:/^Chương VI ·/}).click();
   await p.getByRole('button',{name:/^Bài 24 ·/}).click();
   await p.getByRole('heading',{name:/^Bài 24 ·/}).waitFor();
@@ -38,7 +38,7 @@ const {chromium}=require('playwright-core');
   }
   await p.goto(student);
   const pick=async name=>{
-   await click(p,'Bài được giao');
+   await p.locator('[data-study-nav=assignments]').click();
    await p.getByLabel('Hồ sơ xem bài').selectOption({label:name});
    await p.getByText('Không có bài nào ở mục này.',{exact:true}).waitFor();
    await click(p,'Về trang chủ');

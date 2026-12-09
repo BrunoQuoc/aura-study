@@ -40,7 +40,7 @@ const {chromium}=require('playwright-core');
   await a.getByText('Đã giao đề cho Hồ sơ A.',{exact:true}).waitFor();
   await p.goto(base+'student-direct.html');
   await p.getByRole('heading',{name:'Cần làm hôm nay'}).waitFor();
-  await click(p,'Bài được giao');
+  await p.locator('[data-study-nav=assignments]').click();
   await p.getByLabel('Hồ sơ xem bài').selectOption({label:'Hồ sơ B'});
   await p.getByText('Không có bài nào ở mục này.',{exact:true}).waitFor();
   assert.equal(await p.getByRole('heading',{name:'Đề giữ từ kho cũ'}).count(),0);

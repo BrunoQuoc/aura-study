@@ -29,6 +29,7 @@ function bars(){
 function previous(){return window.AURA_ADMIN_LESSONS?window.AURA_ADMIN_LESSONS():window.lessons()}
 function lesson(back=previous){
  const app=document.getElementById("app");if(!app)return;
+ if(document.body.classList.contains("student-shell"))window.setActive?.("lessons");
  const root=node("section",undefined,"card classic-workspace guided-lesson");
  const heading=node("h2","Phân số bằng nhau và rút gọn");heading.tabIndex=-1;
  const lead=node("p","Học xong, em có thể nhận ra hai phân số bằng nhau, rút gọn và giải thích vì sao giá trị không đổi.");
@@ -81,6 +82,7 @@ function runQuiz(slot,quiz){
 }
 function openPage(title,subtitle,backLabel,back){
  const app=document.getElementById("app");if(!app)return null;
+ if(document.body.classList.contains("student-shell"))window.setActive?.("lessons");
  const root=node("section",undefined,"card classic-workspace guided-lesson");
  const h=node("h2",title);h.tabIndex=-1;
  root.append(button(backLabel,back,false),h,node("p",subtitle,"meta"));

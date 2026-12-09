@@ -15,7 +15,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const press=(tab,name)=>tab.getByRole('button',{name,exact:true}).click();
   a.setDefaultTimeout(6000);p.setDefaultTimeout(6000);await a.goto(base+'admin-direct.html');
   await p.goto(base+'student-direct.html#de-va-hoc-lieu');
-  await press(a,'Tự tạo đề lớp 6');
+  await press(a,'Mở Thư viện');await press(a,'Tự tạo đề');
   await a.getByLabel('Chương hoặc chủ đề').selectOption('5');
   await a.getByLabel('Tên đề tự tạo').fill('Ôn tập phân số 6');
   await a.getByLabel('Số câu').fill('60');await press(a,'Tạo đề nháp');
@@ -65,12 +65,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await press(a,'Lưu PDF làm bản nháp');await a.getByText('Bài giảng ở trường · Bản nháp',{exact:true}).click();
   await a.locator('details').filter({has:a.locator('summary',{hasText:'Bài giảng ở trường · Bản nháp'})}).getByRole('button',{name:'Hiện cho học sinh',exact:true}).click();
   await a.getByText('Bài giảng ở trường · Đang hiện cho học sinh',{exact:true}).waitFor();
+  await p.locator('[data-study-nav=library]').click();
   await press(p,'Tài liệu ôn tập');
   await p.getByLabel('Lọc theo môn').selectOption('');
   await press(p,'Làm mới danh sách');await p.getByRole('button',{name:'Tải PDF · Bài giảng ở trường'}).waitFor();
   assert.equal(await p.getByRole('button',{name:'Làm bài · Bài giảng ở trường'}).count(),0);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await p.goto(base+'student-direct.html');await press(p,'Học theo SGK');
+  await p.goto(base+'student-direct.html');await p.locator('[data-study-nav=lessons]').click();
   await p.getByRole('heading',{name:'Bài học lớp 6 theo môn'}).waitFor();
   assert.deepEqual(errors,[]);console.log('PASS: automatic bank quiz, PDF test, PDF lesson, hiding/reload, local scores and no mobile overflow.');
  }finally{await browser.close()}

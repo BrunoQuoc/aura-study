@@ -50,3 +50,12 @@
 .student-shell .study-week-item+.study-week-item{margin-top:8px}
 @media(max-width:880px){.student-shell .study-overview-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.student-shell .mobilebar button{min-width:0;padding-inline:1px}.student-shell .mobilebar small{font-size:clamp(.59rem,2.35vw,.72rem);white-space:nowrap}}
+.student-shell .side .sidebox{display:none}
+.student-shell .hero{min-height:0;padding-block:clamp(18px,3.3vw,38px)}
+.student-shell .hero h1{font-size:clamp(1.55rem,3.3vw,2.6rem)}
+.aura-admin-overview .admin-worksteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:18px 0}
+.aura-admin-overview .admin-workstep{display:flex;flex-direction:column;align-items:flex-start;padding:16px;border:1px solid #8294c54d;border-radius:14px;min-width:0}
+.aura-admin-overview .admin-workstep .btn{margin-top:auto}
+.aura-admin-overview .admin-workstep h2{font-size:1.1rem;margin:8px 0 0}
+.aura-admin-overview .admin-step-num{display:grid;place-items:center;width:32px;height:32px;background:#5869dc24;color:inherit;font-weight:750;border-radius:10px}
+@media(max-width:600px){.admin-shell .role-preview{white-space:normal;font-size:.72rem}.admin-shell .topin{flex-wrap:wrap;row-gap:4px}}
