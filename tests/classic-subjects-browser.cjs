@@ -20,39 +20,59 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   assert.equal(await admin.locator('.guided-chapter-card').count(),8);
   await p.goto(base+'student-direct.html#lop6-cac-mon');
   await p.getByRole("heading",{name:"Bài học lớp 6 theo môn",exact:true}).waitFor();
-  const list=["Ngữ văn","Tiếng Anh","Khoa học tự nhiên","Lịch sử và Địa lí","Giáo dục công dân","Tin học","Công nghệ"];
-  let total=0;
-  for(const subject of list){
+  let program=0;
+  const subjects=[
+   ["Ngữ văn",10,10,"Tập 2","Bài 10",false],
+   ["Tiếng Anh",12,12,"Tập 2","Unit 12",false],
+   ["Khoa học tự nhiên",55,8,"Trái Đất và bầu trời","Bài 55",true],
+   ["Lịch sử và Địa lí",50,9,"Địa lí 7 · Con người và thiên nhiên","Địa lí · Bài 30",true],
+   ["Giáo dục công dân",12,12,"Quyền trẻ em","Bài 12",false],
+   ["Tin học",17,17,"Thuật toán và chương trình","Bài 17",false],
+   ["Công nghệ",14,14,"Thiết bị điện trong nhà","Bài 14",false],
+  ];
+  for(const [subject,total,authored,group,number,missing] of subjects){
+   await p.locator('.guided-chapter-card').filter({has:p.getByRole("button",{name:subject,exact:true})})
+    .getByText(authored+"/"+total+" bài có bài giảng AURA",{exact:true}).waitFor();
    await p.getByRole("button",{name:subject,exact:true}).click();
-   const groups=await p.locator(".guided-chapter-card button").allTextContents();
-   assert.ok(groups.length>=1);
-   let n=0;
-   for(const group of groups){
-    await p.getByRole("button",{name:group,exact:true}).click();
-    const lessons=await p.locator(".guided-chapter-card button").allTextContents();
-    for(const lesson of lessons){
-     await p.getByRole("button",{name:lesson,exact:true}).click();
-     assert.equal(await p.locator(".guided-lesson details").count(),2);
-     await p.getByRole("heading",{name:"4. Kiểm tra nhanh · 2 câu",exact:true}).waitFor();
-     assert.match(await p.getByRole("link",{name:"Mở nguồn ở nhà xuất bản",exact:true}).getAttribute("href"),/^https:\/\/sachdientu\.nxbgd\.vn\/.*#page=\d+$/);
-     if(subject==="Tiếng Anh"&&n===0){
-      await p.getByRole("radio",{name:"She goes to school at seven.",exact:true}).check();
-      await p.getByRole("button",{name:"Kiểm tra đáp án",exact:true}).click();
-      await p.getByText(/Đúng rồi.*She đi với goes/).waitFor();
-     }
-     await p.getByRole("button",{name:"Về chủ đề",exact:true}).click();
-     n++;
-    }
+   const groupNames=await p.locator(".guided-chapter-card button").allTextContents();
+   let seen=0;
+   for(const g of groupNames){
+    await p.getByRole("button",{name:g,exact:true}).click();
+    const labels=await p.locator(".guided-chapter-card button").allTextContents();
+    seen+=labels.filter(s=>/^(?:(?:Lịch sử|Địa lí) · )?(?:Bài|Unit) [0-9]+/.test(s)).length;
     await p.getByRole("button",{name:"Về "+subject,exact:true}).click();
    }
-   assert.equal(n,4,subject+" lesson count");
-   total+=n;
+   assert.equal(seen,total);
+   program+=seen;
+   await p.getByRole("button",{name:group,exact:true}).click();
+   await p.getByRole("button",{name:new RegExp("^"+number+"(?: ·|$)")}).click();
+   const source=p.getByRole("link",{name:"Mở mục này ở nhà xuất bản",exact:true});
+   const href=new URL(await source.getAttribute("href"));
+   assert.equal(href.hostname,"sachdientu.nxbgd.vn");
+   assert.match(href.hash,/#page=[0-9]+/);
+   if(subject==="Tiếng Anh")assert.ok(href.pathname.endsWith("4974021874"));
+   if(subject==="Khoa học tự nhiên")assert.equal(href.pathname.endsWith("4492013783"),true);
+   if(subject==="Ngữ văn")assert.ok(href.pathname.endsWith("4503132277"));
+   if(missing){
+    await p.getByText(/AURA chưa có bài giảng riêng/).waitFor();
+    assert.equal(await p.getByRole("button",{name:"Kiểm tra đáp án",exact:true}).count(),0);
+   }else{
+    await p.getByRole("heading",{name:"4. Kiểm tra nhanh · 2 câu",exact:true}).waitFor();
+    assert.equal(await p.getByText("Ví dụ 1",{exact:true}).count(),1);
+   }
+   if(subject==="Tiếng Anh"){
+    await p.getByRole("radio",{name:"smallest",exact:true}).check();
+    await p.getByRole("button",{name:"Kiểm tra đáp án",exact:true}).click();
+    await p.getByText(/Đúng rồi/).waitFor();
+   }
+   await p.getByRole("button",{name:"Về chủ đề",exact:true}).click();
+   await p.getByRole("button",{name:"Về "+subject,exact:true}).click();
    await p.getByRole("button",{name:"Về danh sách môn",exact:true}).click();
   }
-  assert.equal(total,28);
+  assert.equal(program,170);
   await p.getByRole("button",{name:"Toán",exact:true}).click();
   await p.getByRole("heading",{name:"Toán 6 theo chương",exact:true}).waitFor();
   assert.equal(await p.locator('.guided-chapter-card').count(),9);
-  console.log('PASS: 7 subjects with 28 lessons, links to publisher, quiz feedback, Admin/Student entry and existing Math course.');
+  console.log('PASS: all 170 numbered entries across 7 subjects; source-only labels, both volume 2 books, new authored lessons, quiz and original Math course.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
