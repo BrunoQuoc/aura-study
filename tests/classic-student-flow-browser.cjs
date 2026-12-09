@@ -118,6 +118,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
    await p.screenshot({path:shots+'/mobile.png',fullPage:true});
   }
+  assert.equal(await desktop.locator('.side').evaluate(x=>getComputedStyle(x).backgroundColor),'rgb(17, 29, 55)');
   await desktop.getByRole('button',{name:'Bắt đầu học Tiếng Anh',exact:true}).click();
   await desktop.getByRole('heading',{name:'Tiếng Anh 6',exact:true}).waitFor();
   await desktop.locator('aside').getByRole('button',{name:/Luyện đề/}).click();

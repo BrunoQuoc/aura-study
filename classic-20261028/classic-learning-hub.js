@@ -180,8 +180,15 @@ function setup(){
   const entry=el("section",null,"card hub");entry.id="classic-learning-hub-entry";entry.dataset.hubPage="";
   const status=el("p","","meta");status.setAttribute("role","status");
   if(isAdmin){
-   entry.classList.add("aura-admin-overview");
-   entry.append(el("h1","Tổng quan quản trị"),el("p","Từ tài liệu đến bài học và bài được giao. Chỉ lưu trên trình duyệt này.","meta"),status);
+   entry.className="hub aura-admin-overview";
+   const banner=el("header",null,"aura-home-banner");
+   const intro=el("div",null,"aura-home-intro");
+   intro.append(el("p","AURA STUDY  /  LỚP 6","aura-home-eyebrow"),el("h1","Tổng quan quản trị"),
+    el("p","Chuẩn bị học liệu, soạn bài và giao đề cho học sinh.","study-start-hint"));
+   const panel=el("aside",null,"aura-home-recent");
+   panel.append(el("p","QUẢN TRỊ","inside-card-label"),el("h2","Một kho học liệu, hai giao diện"),
+    el("p","Bài và đề đã phát hành sẽ hiện bên Học sinh trên cùng trình duyệt này."));
+   banner.append(intro,panel);entry.append(banner,status);
    function step(n,title,description,label,go){
     const card=el("article",null,"admin-workstep");
     card.append(el("span",n,"admin-step-num"),el("h2",title),el("p",description,"meta"),button(label,go,true));return card;

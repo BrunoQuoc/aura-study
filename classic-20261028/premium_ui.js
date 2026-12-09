@@ -17,6 +17,10 @@
       btn.classList.toggle('mobile-active',on);
       if(on)btn.setAttribute('aria-current','page'); else btn.removeAttribute('aria-current');
     });
+    document.querySelectorAll(".side .navbtn").forEach(btn=>{
+      if(btn.dataset.page===page)btn.setAttribute("aria-current","page");
+      else btn.removeAttribute("aria-current");
+    });
     document.body.dataset.auraPage=page;
   }
 

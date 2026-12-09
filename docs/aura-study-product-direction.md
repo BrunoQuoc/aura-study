@@ -11,3 +11,7 @@ AURA Study Classic giữ bản sắc và nội dung hiện có, dùng bố cục
 ## Thiết kế Tổng quan Học sinh
 
 Phong cách xanh navy, ưu tiên bài đang học, việc cần làm và nút vào thẳng 8 môn. Ba thẻ tổng hợp chỉ dùng bài thật của hồ sơ đang chọn: số bài còn hạn chưa làm, số bài đã nộp, điểm trung bình các bài được chấm. Không đặt lại dữ liệu, không dựng phần trăm tiến độ giả. Hôm nay và Lịch tuần dùng đúng dữ liệu giao bài hiện có.
+
+## Giao diện chung cho Học sinh và Quản trị
+
+Hai trang dùng chung tông navy, kiểu thanh điều hướng, nút và nhãn vai trò. Tổng quan Học sinh vẫn ưu tiên việc học, còn Tổng quan Quản trị ưu tiên ba công việc: chuẩn bị học liệu, soạn bài và giao bài. Quản trị mở màn Học sinh trong tab riêng; hồ sơ, PDF và bài giao dùng kho trên cùng trình duyệt như trước. Không chuyển dữ liệu giữa thiết bị.

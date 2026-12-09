@@ -28,6 +28,20 @@ const {chromium}=require('playwright-core');
   await a.getByRole('heading',{name:'Tổng quan quản trị'}).waitFor();
   assert.equal(await a.getByRole('link',{name:/Mở Học sinh/}).getAttribute('href'),'student-direct.html');
   assert.equal(await a.locator('.mobilebar button').count(),4);
+  assert.equal(await a.locator('.mobilebar').evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length),4);
+  assert.equal(await a.locator('[data-study-nav=home]').getAttribute('aria-current'),'page');
+  assert.equal(await a.locator('.aura-admin-overview .aura-home-banner').count(),1);
+  assert.equal(await a.locator('[data-aura-sync]').count(),0);
+  const desktop=await c.newPage();
+  await desktop.setViewportSize({width:1400,height:900});
+  await desktop.goto(base+'admin-direct.html');
+  assert.equal(await desktop.locator('.side .navbtn.active').getAttribute('aria-current'),'page');
+  assert.equal(await desktop.locator('.side').evaluate(x=>getComputedStyle(x).backgroundColor),'rgb(17, 29, 55)');
+  if(process.env.AURA_QA_SNAPSHOTS){
+   await desktop.screenshot({path:process.env.AURA_QA_SNAPSHOTS+'/admin-desktop.png',fullPage:true});
+   await a.screenshot({path:process.env.AURA_QA_SNAPSHOTS+'/admin-mobile.png',fullPage:true});
+  }
+  await desktop.close();
   await click(a,'Mở Soạn bài');
   await a.getByRole('heading',{name:'Soạn bài',exact:true}).waitFor();
   await a.goBack();
