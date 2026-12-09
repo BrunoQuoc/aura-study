@@ -202,7 +202,6 @@ function setup(){
    entry.append(tools);app.replaceChildren(entry);return;
   }
   entry.className="hub aura-overview";
-  const oldFraction=app.querySelector("#classic-assignment-entry button");
   let next;
   const banner=el("header",null,"aura-home-banner");
   const intro=el("div",null,"aura-home-intro");
@@ -243,11 +242,7 @@ function setup(){
    tile.replaceChildren(mark,el("strong",subject.title),arrow);courseGrid.append(tile);
   }
   courses.append(el("h2","Môn học lớp 6"),el("p","Chọn môn để mở các chương và bài học.","meta"),courseGrid);
-  const more=el("details",null,"study-more");
-  more.append(el("summary","Công cụ từ bản cũ"),controls(
-   ...(oldFraction?[button("Bài Phân số cũ",()=>oldFraction.click())]:[]),
-   button("Công cụ tạo đề cũ",()=>window.generator())));
-  entry.append(banner,metrics,learning,courses,status,more);app.replaceChildren(entry);
+  entry.append(banner,metrics,learning,courses,status);app.replaceChildren(entry);
   mountResume(resume,empty);
   hw.spotlight(today,(row,data)=>{
    if(data.id){

@@ -55,6 +55,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await p.getByText(/Chọn hồ sơ trong mục Bài được giao/).waitFor();assert.equal(await label(),'Chọn môn học');
   await p.getByRole('heading',{name:'Hôm nay mình học gì?',exact:true}).waitFor();
   assert.equal(await p.locator('.aura-course-tile').count(),8);
+  assert.equal(await p.getByText('Công cụ từ bản cũ',{exact:true}).count(),0);
+  assert.equal(await p.getByText('Bài Phân số cũ',{exact:true}).count(),0);
+  assert.equal(await p.getByText('Công cụ tạo đề cũ',{exact:true}).count(),0);
   assert.deepEqual(await p.locator('.aura-home-metric strong').allTextContents(),['—','—','—']);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   async function choose(name){await work().click();await p.getByLabel('Hồ sơ xem bài').selectOption({label:name});await p.getByRole('heading',{name:'Luyện Tiếng Anh cả chủ đề'}).waitFor();await click(p,'Về trang chủ')}
