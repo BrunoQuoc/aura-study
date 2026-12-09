@@ -1,4 +1,4 @@
-import {createOtherSubjects} from "./classic-grade6-subjects.js?v=3";
+import {createOtherSubjects} from "./classic-grade6-subjects.js?v=4";
 import {sgkReference} from "./classic-math6-sgk.js";
 import {books,chapters,byNumber,chapterAt,numbers} from "./classic-math6-curriculum.js";
 /* Original AURA teaching content aligned to the publisher's Toán 6, Tập 2, Bài 23. */

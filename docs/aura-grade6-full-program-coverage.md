@@ -1,20 +1,31 @@
-# AURA STUDY 28/10: Đối chiếu chương trình lớp 6
+# AURA Study Classic: Độ phủ bài giảng lớp 6
 
-Mục lục dưới đây chỉ lưu số bài/đơn vị, nhóm và vị trí đọc do NXB công bố. Không sao chép sách và không đánh dấu “đã có bài giảng” cho những mục chỉ dẫn tới sách. Phạm vi bảy môn đã có trong AURA: Ngữ văn, Tiếng Anh, Khoa học tự nhiên, Lịch sử và Địa lí, GDCD, Tin học, Công nghệ. 43 bài Toán trên bản đang chạy không thay đổi.
+Đối chiếu theo những bài/đơn vị có số trong SGK của 8 môn đã có trên AURA. Liên kết sách trỏ tới vị trí đọc của NXB, không lưu trữ trang sách. AURA biên soạn lời giảng, ví dụ và câu luyện riêng.
 
-| Môn | Mục đánh số theo NXB | Có bài AURA | Chưa có bài AURA |
-| --- | ---: | ---: | ---: |
-| Ngữ văn | 10 | 10 | 0 |
-| Tiếng Anh | 12 | 12 | 0 |
-| Khoa học tự nhiên | 55 | 8 | 47 |
-| Lịch sử và Địa lí | 50 | 9 | 41 |
-| Giáo dục công dân | 12 | 12 | 0 |
-| Tin học | 17 | 17 | 0 |
-| Công nghệ | 14 | 14 | 0 |
-| Tổng | 170 | 82 | 88 |
+| Môn | Bài/đơn vị có số | Đã có bài AURA |
+| --- | ---: | ---: |
+| Toán | 43 | 43 |
+| Ngữ văn | 10 | 10 |
+| Tiếng Anh | 12 | 12 |
+| Khoa học tự nhiên | 55 | 55 |
+| Lịch sử và Địa lí | 50 | 50 |
+| Giáo dục công dân | 12 | 12 |
+| Tin học | 17 | 17 |
+| Công nghệ | 14 | 14 |
+| **Tổng** | **213** | **213** |
 
-“Có bài AURA” = một bài giảng biên soạn, hai ví dụ và hai câu luyện cho bài/đơn vị. Không có nghĩa mọi tiết hoặc kỹ năng nhỏ trong SGK đã có một bài AURA riêng, có audio nghe, hay toàn bộ bài ôn đã được soạn. Mục lục có thêm 10 liên kết ôn/thực hành riêng và các phần đọc–viết–giao tiếp đã xác định trong nguồn. Những mục này ghi rõ nếu chỉ có nguồn sách.
+## Có gì mới
 
-- Link từng bài mở thẳng vị trí trong trình đọc NXB; quyền đọc vẫn do NXB quyết định. Tham chiếu trang dùng chỉ số điện tử, không suy thành số trang giấy.
-- Các bài mới của Khoa học tự nhiên bao phủ phần mở đầu/đo lường. Lịch sử và Địa lí đã có nhập môn Lịch sử và các bài Bản đồ mở đầu. Cần soạn phần 88 bài còn lại và rà toàn bộ phần ôn/thực hành theo từng chương.
-- Giữ giao diện không đăng nhập, không di chuyển hoặc thay đổi tài khoản/dữ liệu đã lưu.
+- **88 bài mới**, gồm 47 bài Khoa học tự nhiên (Bài 9–55), 16 bài Lịch sử (Bài 5–20) và 25 bài Địa lí (Bài 6–30).
+- Mỗi bài mới có mục tiêu, phần giải thích, hai ví dụ và hai câu trắc nghiệm có lời giải. Môn Khoa học tự nhiên có bài thực hành dạng đọc hình minh họa hoặc phân tích số liệu khi phù hợp để học an toàn tại nhà; không thay thế tiết thực hành có giáo viên.
+- Từ Học sinh, vào **Học theo SGK** để chọn môn, chương/chủ đề và bài. Mọi trang bài đánh số có khu **Tài liệu và đề luyện của bài**. PDF hoặc đề trong khu này chỉ hiện khi Admin gắn đúng bài và công bố trên cùng trình duyệt. Bài luyện mới cũng vào ngân hàng câu hỏi AURA.
+- Đề tự tạo từ ngân hàng mới có thể đưa học sinh về bài cụ thể để ôn câu sai. Không thay đổi giao diện Classic, tài khoản, kho dữ liệu cũ hay luồng giao bài có hạn nộp.
+
+## Ranh giới
+
+213 là số bài hoặc đơn vị đánh số trong 8 môn đang có, không phải tất cả các môn hay mọi tiết nhỏ của lớp 6. Có thêm 10 mục ôn tập dẫn tới NXB ngoài 213 mục kể trên. Ngữ văn và Tiếng Anh được biên soạn theo bài/Unit; chưa biên soạn riêng mọi phần đọc, viết, giao tiếp hoặc audio. Chưa bổ sung nội dung môn mới như Mĩ thuật hoặc Giáo dục thể chất.
+
+## Kiểm thử
+
+- `node tests/classic-grade6-content.mjs`: đối chiếu mã, trang và độ phủ từng bài.
+- `node tests/classic-grade6-program-browser.cjs`: kiểm tra menu theo chương, nguồn sách và trang học trên màn hình nhỏ (Playwright Core + Chromium).

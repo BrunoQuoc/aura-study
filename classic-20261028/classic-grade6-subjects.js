@@ -1,4 +1,4 @@
-import {subjects,content} from "./classic-grade6-subjects-data.js?v=2";
+import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
 import outline from "./classic-grade6-outline.js";
 const teacherBook="https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/";
 const authored=new Map(content.map(lesson=>[lesson.subject+":"+lesson.number,lesson]));

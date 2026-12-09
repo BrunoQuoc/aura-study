@@ -1,3 +1,7 @@
+import geography from "./classic-grade6-geography.js";
+import scienceA from "./classic-grade6-science-a.js";
+import scienceB from "./classic-grade6-science-b.js";
+import history from "./classic-grade6-history.js";
 import extendedD from "./classic-grade6-extended-d.js";
 import extendedA from "./classic-grade6-extended-a.js";
 import extendedB from "./classic-grade6-extended-b.js";
@@ -44,7 +48,7 @@ cong|nha-o|Bài 2|12|Xây nhà từ kế hoạch đến hoàn thiện|Sắp xế
 cong|nha-o|Bài 3|16|Ngôi nhà thông minh làm được gì?|Hiểu ví dụ cảm biến và tự động hóa giúp sinh hoạt tiện hơn.|Một thiết bị thông minh có thể nhận tín hiệu, xử lí theo quy tắc và thực hiện hành động. Hãy nghĩ theo ba câu: thiết bị nhận biết gì, quyết định gì, rồi làm gì. Luôn tính đến cách kiểm soát và quyền riêng tư.|Đèn hành lang nhận biết chuyển động rồi bật trong một khoảng thời gian. Nhận biết có người là đầu vào; bật đèn là đầu ra.|Một chuông cửa ghi hình tiện cho việc nhận khách, nhưng cần đặt đúng nơi, không quay vào nơi riêng tư của người khác.|Trong đèn tự bật, cảm biến làm gì?~Phát hiện chuyển động.~Là kết quả đã bật đèn.~Chỉ trang trí.~0~Cảm biến thu nhận tín hiệu để bộ điều khiển xử lí.|Cần nghĩ thêm gì khi đặt camera?~Chỉ độ đẹp của hình.~Quyền riêng tư và vùng camera nhìn thấy.~Màu dây điện.~1~Thiết bị không nên ghi hình ngoài phạm vi phù hợp.
 cong|thuc-pham|Bài 4|22|Thực phẩm, dinh dưỡng và bữa ăn đa dạng|Nhận ra các nhóm chất và chọn bữa ăn đa dạng theo nhu cầu.|Thực phẩm cung cấp nhiều nhóm chất, chẳng hạn chất bột đường, chất đạm, chất béo, vitamin và khoáng chất. Một món có thể chứa nhiều nhóm. Chọn thực phẩm đa dạng và có đủ nước; không suy rằng một món thay được mọi nhóm.|Cơm, cá, rau và trái cây tạo một ví dụ bữa ăn đa dạng hơn việc chỉ ăn cơm. Đây là cách minh họa nhóm chất, không phải thực đơn bắt buộc.|Đậu có thể cung cấp đạm cùng các chất khác. Không phải cứ gọi đậu là nguồn đạm thì đậu chỉ có đạm.|Nhóm nào thường là nguồn cung cấp đạm?~Cá hoặc đậu.~Nước lọc.~Đường tinh luyện.~0~Cá và đậu là những nguồn đạm quen thuộc.|Vì sao nên ăn đa dạng?~Một món luôn đủ mọi chất.~Các món khác nhau giúp bổ sung nhóm chất khác nhau.~Chỉ để đẹp mắt.~1~Phối hợp thực phẩm giúp đa dạng dinh dưỡng.
 `;
-export const content = [rows,more,extendedA,extendedB,extendedC,extendedD].flatMap(batch=>batch.trim().split("\n")).map((row)=>{
+export const content = [rows,more,extendedA,extendedB,extendedC,extendedD,scienceA,scienceB,history,geography].flatMap(batch=>batch.trim().split("\n")).map((row)=>{
  const [subject,group,number,page,title,goal,method,exampleA,exampleB,...questions]=row.split("|");
  if(!subjects.find(s=>s.id===subject&&s.groups.some(([id])=>id===group))||!title||!goal||!method||!exampleB||questions.length!==2||!/^\d+$/.test(page))throw Error("Invalid Grade 6 lesson "+row.slice(0,50));
  return {subject,group,number,page:Number(page),title,goal,method,examples:[exampleA,exampleB],quiz:questions.map(q=>{

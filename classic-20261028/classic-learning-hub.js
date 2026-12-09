@@ -1,8 +1,8 @@
-import {subjects,content} from "./classic-grade6-subjects-data.js?v=2";
+import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
 import outline from "./classic-grade6-outline.js";
 import {chapters,numbers,byNumber} from "./classic-math6-curriculum.js";
 
-import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=8";
+import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=9";
 
 import {makeHomework,deadlineText} from "./classic-homework.js";
 
@@ -13,7 +13,7 @@ const units=id=>id==="toan"
  ?chapters.map(c=>({title:"Chương "+c.roman+" · "+c.title,items:numbers(c).map(n=>{const l=byNumber(n);return {number:"Bài "+n,title:n===23?"Mở rộng phân số. Phân số bằng nhau":l?.title??"",questions:(n===23?fractionQuiz:l?.quiz??[]).map(q=>({...q,study:"#toan6-bai-"+n}))}})}))
  :(outline[id]??[]).map(g=>({title:g.title,items:g.entries.filter(e=>/(?:Bài |Unit )\d+/.test(e.number)).map(e=>{
    const l=byUnit.get(id+":"+e.number);
-   return {number:e.number,title:l?.title??"",questions:l?.quiz??[]};
+   return {number:e.number,title:l?.title??"",questions:(l?.quiz??[]).map(q=>({...q,study:pathFor(lessonRef(id,e.number))}))};
  })}));
 const lessonRef=(subject,number)=>number?subject+"|"+number:null;
 function matchRef(ref){
@@ -115,7 +115,7 @@ function setup(){
   const p=el("p","Dùng trên trình duyệt này, không đăng nhập và không đồng bộ.","meta");
   const status=el("p","","meta");status.setAttribute("role","status");
   const links=isAdmin
-   ?[button("Tự tạo đề lớp 6",()=>adminPage("auto"),true),button("Thêm đề hoặc bài giảng PDF",()=>adminPage("import")),button("Giao bài & xem kết quả",()=>hw.admin()),button("Gắn học liệu vào Bài 23",()=>adminPage("import","",sampleRef))]
+   ?[button("Tự tạo đề lớp 6",()=>adminPage("auto"),true),button("Thêm đề hoặc bài giảng PDF",()=>adminPage("import")),button("Giao bài & xem kết quả",()=>hw.admin())]
    :[button("Học theo SGK",()=>{if(location.hash==="#lop6-cac-mon")window.dispatchEvent(new Event("hashchange"));else location.hash="lop6-cac-mon"},true),button("Mở đề và học liệu đã thêm",()=>studentPage()),button("Bài được giao",()=>hw.student()),button("Bài Phân số cũ",()=>app.querySelector("#classic-assignment-entry button")?.click())];
   entry.append(title,p,controls(...links),status);app.prepend(entry);
   if(!isAdmin){
@@ -201,6 +201,12 @@ function setup(){
    ?"Đang gắn: "+subjectName(chosen.subject)+" 6 · "+chosen.item.number+(chosen.item.title?" · "+chosen.item.title:"")
    :"Chưa gắn vào bài SGK. Học liệu vẫn nằm trong kho.";
   details.append(el("p",status,"meta"),editor);
+  if(chosen&&row.published){
+   const preview=el("a","Mở bài bên Học sinh");
+   preview.href="student-direct.html"+pathFor(row.lessonRef);
+   preview.target="_blank";preview.rel="noopener noreferrer";
+   details.append(preview);
+  }
   editor.addEventListener("toggle",()=>{
    if(!editor.open||editor.dataset.ready)return;editor.dataset.ready="1";
    const pick=pickers(true,row.lessonRef||entryRef);
@@ -247,7 +253,8 @@ function setup(){
    ?"Bài giảng được lưu và tải về dưới dạng PDF."
    :"Có đáp án: học sinh xem PDF, chọn A/B/C/D trên web để chấm điểm. Không có đáp án: chỉ tải PDF, không chấm."}
   kind.onchange=explain;explain();
-  root.append(el("h3","Thêm đề thi, bài kiểm tra hoặc bài giảng PDF"),controls(field("Loại tài liệu",kind),field("Tên tài liệu",title)),
+  root.append(el("h3","Thêm đề thi, bài kiểm tra hoặc bài giảng PDF"),
+   el("p","Chọn môn, chương và một bài cụ thể để PDF hiện trong đúng bài SGK, ở bất kỳ môn nào đang có.","meta"),controls(field("Loại tài liệu",kind),field("Tên tài liệu",title)),
    p.container,field("Tệp PDF bên ngoài (tối đa 15 MiB)",file),desc,keyLabel,
    button("Lưu PDF làm bản nháp",async()=>{
     const f=file.files?.[0];
@@ -324,7 +331,11 @@ function setup(){
    const correct=selected[i]===q.answer;
    const li=el("li",(correct?"Đúng":"Chưa đúng")+" · Đáp án "+alphabet[q.answer]+(q.note?". "+q.note:""));
    if(!correct){
-    const href=/^#toan6-bai-\d{1,2}$/.test(q.study||"")?q.study:"#lop6-cac-mon";
+    let href="#lop6-cac-mon";
+    if(/^#toan6-bai-\d{1,2}$/.test(q.study||""))href=q.study;
+    else if(q.study?.startsWith("#bai-sgk/")){
+     try{const ref=decodeURIComponent(q.study.slice("#bai-sgk/".length));if(matchRef(ref))href=pathFor(ref)}catch{}
+    }
     const link=el("a",href==="#lop6-cac-mon"?"Mở bài học theo môn":"Ôn lại bài này");link.href=href;li.append(document.createTextNode(" · "),link);
    }
    review.append(li);
