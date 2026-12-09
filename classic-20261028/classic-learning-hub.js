@@ -1,4 +1,4 @@
-import {examSuggestions} from "./classic-exam-suggestions.js?v=2";
+import {examSuggestions} from "./classic-exam-suggestions.js?v=3";
 import {pageHeader} from "./classic-page-theme.js?v=1";
 import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
 import outline from "./classic-grade6-outline.js?v=2";
@@ -473,13 +473,13 @@ function setup(){
   const key=el("textarea");key.rows=2;key.maxLength=240;key.placeholder="A C B D";
   const keyLabel=field("Đáp án trắc nghiệm theo thứ tự (không bắt buộc)",key);
   const selectedFile=()=>older.find(r=>r.id===reuse.value)?.pdf??file.files?.[0];
-  const assistant=examSuggestions({el,button,field,controls,key,selection:p.selection,source:selectedFile});
+  const assistant=examSuggestions({el,button,field,controls,key,selection:p.selection,source:selectedFile,publish:()=>save(true,true)});
   const desc=el("p","","meta"),ready=el("p",null,"meta");
-  const saveWeb=button("Lưu đề làm trên web",()=>save(true),true);
+  const saveWeb=button("Lưu đề làm trên web",()=>save(true));
   const saveOriginal=button("Lưu PDF làm bản nháp",()=>save(false));
   let saving=false;
   assistant.box.addEventListener("exam-conversion",e=>{
-   ready.textContent=e.detail?"Sẵn sàng lưu bản nháp làm trực tiếp.":"Hãy kiểm tra câu hỏi, chọn đáp án đúng và bấm Dùng bộ đáp án đã kiểm tra.";
+   ready.textContent=e.detail?"Sẵn sàng lưu bản nháp làm trực tiếp.":"Soát câu hỏi và đáp án; bấm Xác nhận và đăng đề hoặc lưu bản nháp.";
   });
   function refresh(clearText){
    assistant.reset(clearText);
@@ -499,7 +499,7 @@ function setup(){
    el("p","Chọn môn, chương và một bài cụ thể để PDF hiện trong đúng bài SGK, ở bất kỳ môn nào đang có.","meta"),controls(field("Loại tài liệu",kind),field("Tên tài liệu",title)),
    p.container,field("Tệp PDF bên ngoài (tối đa 15 MiB)",file),reuseLabel,desc,assistant.box,ready,saveWeb,
    keyLabel,saveOriginal);
-  async function save(webOnly){
+  async function save(webOnly,publish=false){
    if(saving)return;
    saving=true;
    try{
@@ -511,8 +511,8 @@ function setup(){
     const questions=type==="lesson"?[]:approved??keyQuestions(key.value);
     const {subject,scope,ref}=p.selection();
     await add("items",{id:crypto.randomUUID(),at:Date.now(),kind:type,subject,scope,lessonRef:ref,title:title.value.trim()||previous?.title||f.name||"Tài liệu PDF",
-     questions,...(approved&&type!=="lesson"?{webExam:true}:{}),pdf:new Blob([f],{type:"application/pdf"}),fileName:f.name||"tai-lieu.pdf",published:false});
-    await adminPage("import",approved&&type!=="lesson"?"Đã lưu đề làm trên web ở bản nháp. Mở đề vừa lưu và chọn Hiện cho học sinh.":"Đã lưu PDF làm bản nháp. Tệp vẫn nằm trên máy này.",ref);
+     questions,...(approved&&type!=="lesson"?{webExam:true}:{}),pdf:new Blob([f],{type:"application/pdf"}),fileName:f.name||"tai-lieu.pdf",published:publish});
+    await adminPage("import",publish?"Đã đăng đề. Học sinh có thể làm ngay trong Luyện đề trên trình duyệt này.":approved&&type!=="lesson"?"Đã lưu đề làm trên web ở bản nháp. Mở đề vừa lưu và chọn Hiện cho học sinh.":"Đã lưu PDF làm bản nháp. Tệp vẫn nằm trên máy này.",ref);
    }finally{saving=false;}
   }
  }
@@ -726,6 +726,7 @@ function setup(){
    if(!current?.published||(returnRef&&current.lessonRef!==returnRef))throw Error("Đề đã được thu về. Em quay lại kho đề để chọn bài khác.");
    await add("attempts",{id:crypto.randomUUID(),forId:row.id,at:Date.now(),correct,total:selected.length});
    n.remove();fields.flat().forEach(i=>i.disabled=true);
+   root.append(el("p","Điểm: "+Math.round(correct/selected.length*100)/10+"/10","hub-result-score"));
    reviewFor(root,row,selected,returnRef);
    root.append(button("Làm lại bài này",()=>take(row,null,returnRef)));
    msg.textContent="Kết quả: "+correct+"/"+selected.length+" câu đúng.";

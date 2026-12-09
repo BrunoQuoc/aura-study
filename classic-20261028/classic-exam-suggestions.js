@@ -1,6 +1,6 @@
 import {suggestGrade6} from "./classic-grade6-solver.js?v=1";
 const alphabet="ABCD";
-export function examSuggestions({el,button,field,controls,key,selection,source}){
+export function examSuggestions({el,button,field,controls,key,selection,source,publish}){
  const box=el("details",null,"exam-suggestions"),summary=el("summary","Gợi ý giải theo chương trình lớp 6");
  const text=el("textarea");text.rows=5;text.maxLength=40000;text.placeholder="Câu 1. Tính 3/4 + 1/2\nA. 1   B. 5/4   C. 7/4   D. 1/4";
  const status=el("p",null,"meta");status.setAttribute("role","status");
@@ -29,19 +29,25 @@ export function examSuggestions({el,button,field,controls,key,selection,source})
   const count=out.rows.filter(r=>r.answer!=null).length;
   status.textContent=count+"/"+out.rows.length+" câu có gợi ý. "+(out.issue||"Đọc lại cùng đề gốc trước khi dùng đáp án.");
   if(!out.complete)return;
-  const apply=button("Dùng bộ đáp án đã kiểm tra",()=>{
-   if(pickers.some(([,pick])=>pick.value==="")){status.textContent="Còn câu chưa có đáp án. Điền đủ hoặc giữ đề ở chế độ chấm tay.";return;}
+  function confirmAnswers(){
+   if(pickers.some(([,pick])=>pick.value==="")){status.textContent="Còn câu chưa có đáp án. Điền đủ hoặc giữ đề ở chế độ chấm tay.";return false;}
    const questions=pickers.map(([r,p])=>{
     const answer=Number(p.value);
     return {prompt:"Câu "+r.number+" · "+r.prompt,options:r.options,answer,note:r.answer===answer&&r.reason?r.reason:"Đáp án do Quản trị xác nhận."};
    });
    const letters=questions.map(r=>alphabet[r.answer]).join(" ");
-   key.value=letters;stored={letters,questions,source:source()};status.textContent="Đã tạo "+questions.length+" câu làm trực tiếp. Bấm Lưu đề làm trên web ở dưới. Chưa hiện cho học sinh.";indicate(true);
+   key.value=letters;stored={letters,questions,source:source()};indicate(true);
+   status.textContent="Đã xác nhận "+questions.length+" câu. Chưa hiện cho học sinh.";
+   return true;
+  }
+  const apply=button("Dùng bộ đáp án đã kiểm tra",confirmAnswers);
+  const publishButton=button("Xác nhận và đăng đề",async()=>{
+   if(confirmAnswers())await publish();
   },true);
   for(const [,pick] of pickers)pick.addEventListener("change",()=>{
-   if(stored&&key.value===stored.letters)key.value="";stored=null;indicate(false);status.textContent="Đã sửa lựa chọn. Bấm dùng lại nếu các đáp án đã đúng.";
+   if(stored&&key.value===stored.letters)key.value="";stored=null;indicate(false);status.textContent="Đã sửa đáp án. Kiểm tra lại trước khi đăng hoặc lưu nháp.";
   });
-  list.append(apply);
+  list.append(el("p","Đã kiểm tra từng câu? Đăng để học sinh làm trong Luyện đề, hoặc lưu nháp để xem lại sau.","meta"),controls(publishButton,apply));
  }
  async function readPdf(){
   const file=source();if(!file){status.textContent="Chọn tệp PDF trước, hoặc dán câu hỏi ở dưới.";return;}

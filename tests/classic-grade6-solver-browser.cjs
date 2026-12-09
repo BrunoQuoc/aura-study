@@ -39,7 +39,7 @@ function pdfOf(lines){
   assert.equal(await a.getByLabel('Đáp án câu 1',{exact:true}).inputValue(),'1');
   assert.equal(await a.getByLabel('Đáp án câu 2',{exact:true}).inputValue(),'');
   assert.deepEqual(downloads.sort(),['pdf.min.mjs','pdf.worker.min.mjs']);
-  await click(a,'Dùng bộ đáp án đã kiểm tra');await see(a,'Còn câu chưa có đáp án. Điền đủ hoặc giữ đề ở chế độ chấm tay.');
+  await click(a,'Xác nhận và đăng đề');await see(a,'Còn câu chưa có đáp án. Điền đủ hoặc giữ đề ở chế độ chấm tay.');
   await a.getByLabel('Văn bản câu hỏi để đối chiếu').fill('Câu 1. Tính 3/4 + 1/2\nA. 1 B. 5/4 C. 7/4\nCâu 3. Tính 1+1\nA. 1 B. 2 C. 3');
   await click(a,'Gợi ý từ phần chữ');
   assert.equal(await a.getByRole('button',{name:'Dùng bộ đáp án đã kiểm tra',exact:true}).count(),0);
@@ -80,7 +80,20 @@ function pdfOf(lines){
   await a.getByLabel('Văn bản câu hỏi để đối chiếu').fill('Câu 1. Tính 1 + 1\nA. 0 B. 2 C. 3');
   await click(a,'Gợi ý từ phần chữ');await click(a,'Dùng bộ đáp án đã kiểm tra');
   await click(a,'Lưu đề làm trên web');await a.getByText('khong-co-lop-chu.pdf · Bản nháp',{exact:true}).waitFor();
+  await a.getByLabel('Loại tài liệu').selectOption('exam');
+  await a.getByLabel('Tên tài liệu').fill('Đề trắc nghiệm đăng ngay');
+  await a.getByLabel(/Tệp PDF bên ngoài/).setInputFiles({name:'de-moi.pdf',mimeType:'application/pdf',
+   buffer:pdfOf(['Câu 1. Tính 1 + 1','A. 0','B. 2','C. 3','Câu 2. Tính 1 + 2','A. 1','B. 2','C. 3'])});
+  await a.getByRole('button',{name:'Xác nhận và đăng đề',exact:true}).waitFor();
+  await click(a,'Xác nhận và đăng đề');
+  await see(a,'Đề trắc nghiệm đăng ngay · Đang hiện cho học sinh');
+  await p.goto(base+'student-direct.html#thu-vien-de-luyen');
+  await click(p,'Làm bài · Đề trắc nghiệm đăng ngay');
+  await p.getByRole('group',{name:'Câu 1 · Tính 1 + 1'}).getByRole('radio',{name:'B. 2',exact:true}).check();
+  await p.getByRole('group',{name:'Câu 2 · Tính 1 + 2'}).getByRole('radio',{name:'A. 1',exact:true}).check();
+  await click(p,'Nộp bài luyện');await see(p,'Điểm: 5/10');await see(p,'Kết quả: 1/2 câu đúng.');
+  await p.getByRole('heading',{name:'Xem lại đáp án',exact:true}).waitFor();
   assert.deepEqual(errors,[]);
-  console.log('PASS: digital PDF read locally using two verified scripts, automatic conversion, manually verified choices, rejection before review, draft isolation, assignment, 10/10 grading without downloading the PDF and scan with manual transcription.');
+  console.log('PASS: digital PDF read locally using two verified scripts, automatic conversion, manually verified choices, rejection before review, draft isolation, assignment, 10/10 grading without downloading the PDF, scan with manual transcription, and one-step publishing and immediate 5/10 practice feedback.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
