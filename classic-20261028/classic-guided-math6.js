@@ -1,4 +1,4 @@
-import {createOtherSubjects} from "./classic-grade6-subjects.js?v=5";
+import {createOtherSubjects} from "./classic-grade6-subjects.js?v=6";
 import {sgkReference} from "./classic-math6-sgk.js";
 import {books,chapters,byNumber,chapterAt,numbers} from "./classic-math6-curriculum.js";
 /* Original AURA teaching content aligned to the publisher's Toán 6, Tập 2, Bài 23. */
@@ -26,7 +26,7 @@ function bars(){
   out.append(label,line);
  }return out;
 }
-function previous(){return window.AURA_ADMIN_LESSONS?window.AURA_ADMIN_LESSONS():window.lessons()}
+function previous(){return window.home()}
 function lesson(back=previous){
  const app=document.getElementById("app");if(!app)return;
  if(document.body.classList.contains("student-shell"))window.setActive?.("lessons");
@@ -100,7 +100,7 @@ function sourceLink(root,volume){
  root.append(node("p","AURA biên soạn ví dụ và bài luyện theo chủ đề, không chép bài tập nguyên văn từ SGK.","meta"),a);
 }
 function curriculum(){
- const root=openPage("Toán 6 theo chương","Kết nối tri thức · 2 tập · 9 chương · 43 bài có đánh số","Về mục Bài học",previous);
+ const root=openPage("Toán 6 theo chương","Kết nối tri thức · 2 tập · 9 chương · 43 bài có đánh số","Về danh sách môn",()=>otherSubjects.index());
  if(!root)return;
  for(let v=1;v<=2;v++){
   root.append(node("h3","Tập "+v));
@@ -150,12 +150,6 @@ function review(index){
  sourceLink(root,c.volume);
 }
 const otherSubjects=createOtherSubjects({node,button,openPage,runQuiz,previous,curriculum});
-function mount(target){
- if(!target||target.querySelector("#guided-math6-entry"))return;
- const entry=node("section",undefined,"card classic-workspace guided-entry");entry.id="guided-math6-entry";
- entry.append(node("h3","Bài giảng AURA · Toán 6"),node("p","Chọn tập và chương, học từng bài rồi làm bài kiểm tra ngắn.","meta"),button("Toán 6 theo chương",curriculum),button("Học bài Phân số",()=>lesson(),false),button("Các môn lớp 6",otherSubjects.index,false));
- target.prepend(entry);
-}
 if(window.AURA_CLASSIC_READY){
  function openRef(ref){
   const [subject,number]=ref.split("|");
@@ -164,13 +158,13 @@ if(window.AURA_CLASSIC_READY){
   const i=chapters.findIndex(c=>n>=c.start&&n<=c.end);
   if(i>=0)openLesson(n,i);
  }
- window.AURA_GUIDED_MATH6={mount,openRef,index:otherSubjects.index,openSubject:id=>id==="toan"?curriculum():otherSubjects.openSubject(id)};
+ window.AURA_GUIDED_MATH6={openRef,index:otherSubjects.index,openSubject:id=>id==="toan"?curriculum():otherSubjects.openSubject(id)};
  if(document.body.classList.contains("student-shell")&&typeof window.lessons==="function"){
-  const base=window.lessons;window.lessons=function(...args){const result=base.apply(this,args);mount(document.getElementById("app"));return result};
+  window.lessons=()=>otherSubjects.index();
   const openHash=()=>{
    const mSubject=location.hash.match(/^#mon-sgk\/([a-z]+)$/);
    if(mSubject)return window.AURA_GUIDED_MATH6.openSubject(mSubject[1]);
-   if(location.hash==="#bai-giang-phan-so")lesson();
+   if(location.hash==="#bai-giang-phan-so")openRef("toan|Bài 23");
    else if(location.hash==="#toan6-theo-chuong")curriculum();
    else if(location.hash.startsWith("#bai-sgk/")){
     try{openRef(decodeURIComponent(location.hash.slice("#bai-sgk/".length)))}catch{}

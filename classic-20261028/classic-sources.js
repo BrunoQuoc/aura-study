@@ -87,7 +87,6 @@ function boot(){
   }
   if(!isAdmin||mode==="all"||mode==="library")shelf(panel);
   app.replaceChildren(panel);
-  if(isAdmin&&mode==="lessons")window.AURA_GUIDED_MATH6?.mount(panel);
   if(isAdmin&&mode==="lessons")window.AURA_CLASSIC_PAGE_ILLUSTRATIONS?.displayEditor(panel);
   if(isAdmin)await inbox(panel,mode,sourceId);else{
    const rows=await publishedLessons();

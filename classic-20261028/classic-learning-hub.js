@@ -2,7 +2,7 @@ import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
 import outline from "./classic-grade6-outline.js";
 import {books,chapters,numbers,byNumber} from "./classic-math6-curriculum.js";
 
-import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=11";
+import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=12";
 
 import {showAssignmentWeek} from "./classic-student-dashboard.js";
 import {makeHomework,deadlineText} from "./classic-homework.js?v=5";

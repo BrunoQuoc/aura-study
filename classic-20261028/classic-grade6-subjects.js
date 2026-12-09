@@ -25,7 +25,7 @@ export function createOtherSubjects({node,button,openPage,runQuiz,previous,curri
   return n+"/"+numbered.length+" bài có bài giảng AURA";
  }
  function index(){
-  const root=openPage("Bài học lớp 6 theo môn","Mục lục hai học kỳ theo nguồn NXB. Những bài chưa soạn có nhãn “Nguồn NXB, chưa có bài giảng AURA”.","Về mục Bài học",previous);
+  const root=openPage("Bài học lớp 6 theo môn","Mục lục hai học kỳ theo nguồn NXB. Những bài chưa soạn có nhãn “Nguồn NXB, chưa có bài giảng AURA”.","Về Tổng quan",previous);
   if(!root)return;
   const list=node("div",undefined,"guided-chapter-grid");root.append(list);
   card(list,"Toán","2 tập · 9 chương · 43 bài",curriculum);

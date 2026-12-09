@@ -16,10 +16,21 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   for(const tab of [admin,p])tab.on('pageerror',e=>errs.push(e.message));
   await admin.goto(base+'admin-direct.html');
   await admin.locator('.mobilebar button').nth(2).click();
-  await admin.getByRole("button",{name:"Các môn lớp 6",exact:true}).click();
-  await admin.getByRole("heading",{name:"Bài học lớp 6 theo môn",exact:true}).waitFor();
-  assert.equal(await admin.locator('.guided-chapter-card').count(),8);
-  await p.goto(base+'student-direct.html#lop6-cac-mon');
+  await admin.getByRole("heading",{name:"Soạn bài",exact:true}).waitFor();
+  await admin.getByLabel("Nguồn soạn bài",{exact:true}).waitFor();
+  assert.equal(await admin.getByText("Bài giảng AURA · Toán 6",{exact:true}).count(),0);
+  await p.goto(base+'student-direct.html');
+  await p.locator('[data-study-nav=lessons]').click();
+  await p.getByRole("heading",{name:"Bài học lớp 6 theo môn",exact:true}).waitFor();
+  assert.equal(await p.locator('.guided-chapter-card').count(),8);
+  await p.getByRole("button",{name:"Toán",exact:true}).click();
+  await p.getByRole("heading",{name:"Toán 6 theo chương",exact:true}).waitFor();
+  assert.equal(await p.locator('.guided-chapter-card').count(),9);
+  await p.getByRole("button",{name:"Về danh sách môn",exact:true}).click();
+  assert.equal(await p.locator('.guided-chapter-card').count(),8);
+  await p.getByRole("button",{name:"Về Tổng quan",exact:true}).click();
+  await p.getByRole("heading",{name:"Hôm nay mình học gì?",exact:true}).waitFor();
+  await p.locator('[data-study-nav=lessons]').click();
   await p.getByRole("heading",{name:"Bài học lớp 6 theo môn",exact:true}).waitFor();
   let program=0;
   const subjects=[
