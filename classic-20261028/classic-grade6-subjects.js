@@ -17,7 +17,9 @@ function countRows(groups){return groups.reduce((n,g)=>n+g.entries.filter(e=>isN
 export function createOtherSubjects({node,button,openPage,runQuiz,previous,curriculum}){
  function card(list,label,detail,click){
   const item=node("div",undefined,"guided-chapter-card");
-  item.append(button(label,click,false),node("p",detail,"meta"));list.append(item);
+  const control=button(label,click,false),caption=node("p",detail,"meta");
+  caption.id="aura-nav-caption-"+(list.children.length+1);control.setAttribute("aria-describedby",caption.id);
+  item.append(control,caption);list.append(item);
  }
  function meter(s,entries){
   const numbered=entries.filter(e=>isNumbered(e.number));
@@ -25,7 +27,7 @@ export function createOtherSubjects({node,button,openPage,runQuiz,previous,curri
   return n+"/"+numbered.length+" bài có bài giảng AURA";
  }
  function index(){
-  const root=openPage("Bài học lớp 6 theo môn","Mục lục hai học kỳ theo nguồn NXB. Những bài chưa soạn có nhãn “Nguồn NXB, chưa có bài giảng AURA”.","Về Tổng quan",previous);
+  const root=openPage("Bài học lớp 6 theo môn","Chọn môn để mở chương, bài giảng, ví dụ và câu luyện.","Về Tổng quan",previous);
   if(!root)return;
   const list=node("div",undefined,"guided-chapter-grid");root.append(list);
   card(list,"Toán","2 tập · 9 chương · 43 bài",curriculum);
@@ -34,16 +36,16 @@ export function createOtherSubjects({node,button,openPage,runQuiz,previous,curri
  function openSubject(id){
   const subject=subjects.find(s=>s.id===id);if(!subject)return index();
   const groups=outline[id];
-  const root=openPage(subject.title+" 6",countRows(groups)+" bài hoặc đơn vị có thứ tự theo sách · Có liên kết nguồn NXB","Về danh sách môn",index);
+  const root=openPage(subject.title+" 6",countRows(groups)+" bài hoặc đơn vị có thứ tự theo sách · Có liên kết nguồn NXB","Về danh sách môn",index,"BÀI HỌC / "+subject.title.toLocaleUpperCase("vi"));
   if(!root)return;
   const list=node("div",undefined,"guided-chapter-grid");root.append(list);
   groups.forEach((group,i)=>card(list,group.title,meter(subject,group.entries),()=>openGroup(id,i)));
  }
  function openGroup(id,i){
   const subject=subjects.find(s=>s.id===id),group=outline[id]?.[i];if(!subject||!group)return index();
-  const root=openPage(group.title,subject.title+" 6 · "+meter(subject,group.entries),"Về "+subject.title,()=>openSubject(id));
+  const root=openPage(group.title,subject.title+" 6 · "+meter(subject,group.entries),"Về "+subject.title,()=>openSubject(id),subject.title.toLocaleUpperCase("vi")+" 6 / CHỦ ĐỀ");
   if(!root)return;
-  const list=node("div",undefined,"guided-chapter-grid");root.append(list);
+  const list=node("div",undefined,"guided-chapter-grid aura-lesson-list");root.append(list);
   for(const ref of group.entries){
    const data=authored.get(id+":"+ref.number);
    const title=data?.title||topic(subject,ref);
@@ -57,7 +59,7 @@ export function createOtherSubjects({node,button,openPage,runQuiz,previous,curri
  }
  function openLesson(subject,group,ref,item,i){
   const title=item?.title||topic(subject,ref);
-  const root=openPage(ref.number+(title?" · "+title:""),subject.title+" 6 · "+group.title,"Về chủ đề",()=>openGroup(subject.id,i));
+  const root=openPage(ref.number+(title?" · "+title:""),subject.title+" 6 · "+group.title,"Về chủ đề",()=>openGroup(subject.id,i),subject.title.toLocaleUpperCase("vi")+" 6 / BÀI HỌC");
   if(!root)return;
   const source=node("aside",undefined,"guided-sgk-source");
   source.append(node("strong","Nguồn đối chiếu"),node("p",group.note+" · "+ref.number+". NXB có thể yêu cầu quyền đọc.","meta"),

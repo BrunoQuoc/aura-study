@@ -1,12 +1,13 @@
+import {pageHeader} from "./classic-page-theme.js?v=1";
 import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
 import outline from "./classic-grade6-outline.js";
 import {books,chapters,numbers,byNumber} from "./classic-math6-curriculum.js";
 
-import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=13";
+import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=14";
 
 import {showAssignmentWeek} from "./classic-student-dashboard.js?v=2";
 import {timetableEditor} from "./classic-timetable.js";
-import {makeHomework,deadlineText} from "./classic-homework.js?v=6";
+import {makeHomework,deadlineText} from "./classic-homework.js?v=7";
 
 const subjects6=[{id:"toan",title:"Toán"},...subjects];
 const subjectName=id=>subjects6.find(s=>s.id===id)?.title??"Môn khác";
@@ -116,11 +117,22 @@ function setup(){
   window.AURA_ADMIN_HUB_PDFS=async()=> (await all("items")).filter(r=>r.pdf).map(r=>({id:"aura-hub-"+r.id,title:r.title,pdf:r.pdf}));
  }
  const hw=makeHomework({isAdmin,db:database,all,add,get,el,select,field,button,controls,page,download,subjectName,subjects6,labels,showQuiz:take,openTimetable,lessonFor,study,showLesson});
+ const screens={
+  "Kho đề & học liệu lớp 6":["THƯ VIỆN","library","Quản lý học liệu, tạo đề và chọn nội dung để hiện cho học sinh."],
+  "Thư viện lớp 6":["THƯ VIỆN","library","Tìm sách giáo khoa và tài liệu ôn theo môn hoặc tên bài."],
+  "Luyện đề":["LUYỆN TẬP","edit","Đề tự luyện không có hạn nộp. Bài cần nộp nằm ở mục Bài được giao."],
+  "Bài được giao":["BÀI ĐƯỢC GIAO","tasks","Mở bài cần làm, xem hạn nộp hoặc xem lại bài đã nộp."],
+  "Kết quả học tập":["KẾT QUẢ","score","Xem điểm, phản hồi và trạng thái chấm của từng bài."],
+  "Giao bài có hạn nộp":["HỒ SƠ & GIAO BÀI","tasks","Tạo hồ sơ học sinh, giao đề từ kho và theo dõi bài nộp."],
+  "Xếp thời khóa biểu":["THỜI KHÓA BIỂU","calendar","Xếp tiết theo buổi, theo hồ sơ và gắn bài học khi cần."],
+ };
  function page(title,notice=""){
   const root=el("section",null,"card classic-workspace hub");root.dataset.hubPage="";
   const h=el("h2",title);h.tabIndex=-1;
   const msg=el("p",notice,"meta");msg.setAttribute("role","status");
-  root.append(h,msg);app.replaceChildren(root);h.focus({preventScroll:true});root.scrollIntoView({block:"start"});
+  const [name,icon,description]=Object.hasOwn(screens,title)?screens[title]:["AURA STUDY","book"];
+  pageHeader(root,h,{label:(isAdmin?"QUẢN TRỊ":"HỌC SINH")+" / "+name,icon,description});
+  root.append(msg);app.replaceChildren(root);h.focus({preventScroll:true});root.scrollIntoView({block:"start"});
   return {root,msg};
  }
  function openTimetable(){return openStudentRoute("#thoi-khoa-bieu",()=>schedulePage())}
@@ -300,13 +312,22 @@ function setup(){
  const initialRoute=()=>requestAnimationFrame(()=>{routingReady=true;route()});
  if(document.readyState==="complete")initialRoute();
  else addEventListener("load",initialRoute,{once:true});
+ function adminTabs(mode,ref){
+  const tabs=controls();
+  tabs.classList.add("aura-view-tabs");
+  tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Các mục kho học liệu");
+  for(const [key,label] of [["shelf","Kho đã lưu"],["import","Nhập PDF bên ngoài"],["auto","Tự tạo đề"]]){
+   const tab=button(label,()=>adminPage(key,"",ref),key===mode);
+   tab.setAttribute("aria-pressed",String(key===mode));tabs.append(tab);
+  }
+  return tabs;
+ }
  async function adminPage(mode="auto",notice="",ref=null){
   const token=++view;
   const {root,msg}=page("Kho đề & học liệu lớp 6",notice);
   window.setActive?.("library");
   root.append(el("p","Lưu bản nháp trước. Sau khi xem lại, chọn Hiện cho học sinh để đưa học liệu vào Thư viện và bài đã gắn.","meta"),
-   controls(button("Kho đã lưu",()=>adminPage("shelf"),mode==="shelf"),button("Nhập PDF bên ngoài",()=>adminPage("import","",ref),mode==="import"),
-    button("Tự tạo đề",()=>adminPage("auto","",ref),mode==="auto")));
+   adminTabs(mode,ref));
   if(mode==="shelf"&&window.AURA_CLASSIC_SOURCES){
    const old=el("details");old.append(el("summary","Nguồn đã lưu và soạn bài"),controls(
     button("Kho PDF nguồn cũ",()=>window.AURA_CLASSIC_SOURCES.openSourceShelf()),
@@ -459,14 +480,13 @@ function setup(){
  async function studentPage(initialSubject="",initialTab="all",practice=false){
   const token=++view;const {root,msg}=page(practice?"Luyện đề":"Thư viện lớp 6");
   window.setActive?.(practice?"study-practice":"library");
-  const filters=el("div");
+  const filters=el("div",null,"aura-filter-card");
   const shelf=el("div",null,"library-shelf");
   const navigation=el("nav",null,"hub-controls library-tabs");navigation.setAttribute("aria-label","Các nhóm trong Thư viện");
   const subject=select([["","Tất cả các môn"],...subjects6.map(s=>[s.id,s.title])]);subject.value=initialSubject;
   const query=el("input");query.type="search";query.placeholder="Tên, chương hoặc bài…";
   let tab=initialTab,items=[],published=[],pending=true;
-  root.append(el("p",practice?"Đề tự luyện không có hạn nộp. Bài cần nộp nằm ở mục Bài được giao.":"Tìm sách giáo khoa, tài liệu ôn hoặc đề luyện theo môn và tên bài.","meta"),
-   ...(practice?[]:[navigation]),filters,shelf);
+  root.append(...(practice?[]:[navigation]),filters,shelf);
   const tabs=Object.entries(libraryTabs).map(([value,name])=>{
    const control=button(name,()=>{
     if(value==="exams")return openLibrary("exams");

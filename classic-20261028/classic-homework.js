@@ -127,6 +127,8 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   const mine=rows.filter(r=>!subject||r.subject===subject);
   const nav=controls(button("Tất cả",()=>student(id,"all",subject),filter==="all"),
    ...Object.entries(titles).map(([k,t])=>button(t+" ("+mine.filter(x=>status(x)===k).length+")",()=>student(id,k,subject),filter===k)));
+  nav.classList.add("aura-view-tabs");nav.setAttribute("role","group");nav.setAttribute("aria-label","Trạng thái bài được giao");
+  [...nav.children].forEach((tab,i)=>tab.setAttribute("aria-pressed",String(filter===(i===0?"all":Object.keys(titles)[i-1]))));
   root.append(nav);
   const shown=mine.filter(x=>filter==="all"||status(x)===filter);
   if(!shown.length)root.append(el("p","Không có bài nào ở mục này.","meta"));
@@ -147,12 +149,13 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   if(!submitted.length){root.append(el("p","Hồ sơ này chưa nộp bài nào.","meta"));return}
   const graded=submitted.filter(r=>status(r)==="graded");
   root.append(el("p",graded.length+" bài đã chấm · "+(submitted.length-graded.length)+" bài chờ chấm"
-   +(graded.length?" · Trung bình "+(graded.reduce((n,r)=>n+r.result.score,0)/graded.length).toFixed(1)+"/10":""),"meta"));
+   +(graded.length?" · Trung bình "+(graded.reduce((n,r)=>n+r.result.score,0)/graded.length).toFixed(1)+"/10":""),"meta aura-result-summary"));
   submitted.forEach(r=>addCard(root,r));
  }
  function addCard(root,row,{inLesson=false}={}){
   const state=status(row),n=el("article",null,"hub-item");
-  n.append(el("h3",row.title),el("p",subjectName(row.subject)+" · "+labels[row.kind]+" · Hạn "+deadlineText(row.due),"meta"),el("strong",titles[state]));
+  n.dataset.workState=state;
+  n.append(el("h3",row.title),el("p",subjectName(row.subject)+" · "+labels[row.kind]+" · Hạn "+deadlineText(row.due),"meta"),el("strong",titles[state],"aura-work-state"));
   if(row.result?.score!=null)n.append(el("p",row.result.score+"/10"));
   if(!inLesson&&(row.ref||state==="todo"))n.append(button("Mở bài học · "+subjectName(row.subject),()=>study(row)));
   if(state!=="late")n.append(button((state==="todo"?"Làm bài · ":"Xem bài đã nộp · ")+row.title,()=>open(row.id,row.learnerId),state==="todo"));

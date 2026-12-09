@@ -1,0 +1,83 @@
+/* The Math 6 visual language, applied to the Classic Student and Admin workspaces. */
+.aura-paired #app{--screen-ink:#162a4b;--screen-muted:#4e6079;--screen-line:#dbe5f2;--screen-tint:#f8faff;--screen-accent:#244779;--screen-navy:#234776}
+.aura-paired #app .aura-screen{color:var(--screen-ink);padding:clamp(10px,2.2vw,24px);min-width:0}
+#app .aura-screen.guided-lesson{background:transparent!important;border:0!important;box-shadow:none!important}
+.aura-screen-head{
+ isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:16px;
+ min-width:0;border-radius:23px;padding:clamp(19px,3.25vw,36px);margin-bottom:15px;
+ background:radial-gradient(ellipse at top right,#4164a0,#223d6d 48%,#142645 90%);box-shadow:0 9px 20px #14264519;color:white;
+}
+.aura-screen-copy{min-width:0}
+.aura-screen-head .aura-screen-label{margin:0 0 8px;color:#d6e3ff;font-size:.71rem;letter-spacing:.14em;font-weight:800}
+#app .aura-screen-head h2{margin:0;color:#fff;font-size:clamp(1.62rem,3.4vw,2.55rem);line-height:1.14;letter-spacing:-.035em;outline:none}
+.aura-screen-head .aura-screen-description{margin:9px 0 0;color:#e5edfa;line-height:1.5;font-size:.92rem}
+.aura-screen-mark{display:grid;place-items:center;flex:none;width:clamp(48px,6vw,70px);aspect-ratio:1;margin-right:12px;transform:rotate(-7deg);border:1px solid #d4e5ff66;border-radius:17px;background:#d4e5ff16;color:#edf4ff}
+.aura-screen-mark svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+#app .aura-screen>.meta:not([role=status]){color:var(--screen-muted);line-height:1.5}
+#app .aura-screen>[role=status]:not(:empty){border-color:#376fab;background:#eaf3ff;color:var(--screen-ink);border-radius:10px}
+#app .aura-screen .btn,#app .aura-overview .btn,#app .aura-admin-overview .btn{border-radius:10px;font-weight:730;min-height:44px;white-space:normal}
+#app :is(.aura-screen,.aura-overview,.aura-admin-overview) .btn.primary{background:var(--screen-navy);border-color:var(--screen-navy);color:#fff}
+#app :is(.aura-screen,.aura-overview,.aura-admin-overview) .btn.primary:not(:disabled):hover{background:#1a335c}
+#app :is(.aura-screen,.aura-overview,.aura-admin-overview) .btn.soft{color:var(--screen-accent);background:#fff;border-color:var(--screen-line)}
+#app :is(.aura-screen,.aura-overview,.aura-admin-overview) .btn.soft:not(:disabled):hover{background:#edf4ff;border-color:#9fb8de}
+#app .aura-screen :is(button,a,summary,input,select,textarea):focus-visible{outline:3px solid #345bba;outline-offset:2px}
+#app .aura-screen :is(input:not([type=radio],[type=checkbox]),select,textarea){background:#fff;border:1px solid #bccde2;color:var(--screen-ink);border-radius:10px}
+#app .aura-screen :is(input,select,textarea):disabled{opacity:.65}
+#app .aura-screen input::file-selector-button{padding:6px 9px;border:1px solid var(--screen-line);border-radius:7px;background:#eaf2ff;color:var(--screen-accent);font:inherit;font-size:.8rem;font-weight:700}
+#app .aura-screen .hub-field span{font-size:.84rem;color:var(--screen-ink);font-weight:730}
+#app .aura-screen .hub-controls{gap:8px 12px}
+#app .aura-screen :is(.hub-controls,.aura-view-tabs,.library-tabs)>.btn{margin:0}
+#app .aura-screen :is(.aura-view-tabs,.library-tabs){gap:6px;align-items:stretch;padding:7px;background:#ecf2fb;border:1px solid var(--screen-line);border-radius:14px;margin:10px 0 12px}
+#app .aura-screen :is(.aura-view-tabs,.library-tabs) .btn{font-size:.84rem;text-align:center}
+#app .aura-screen .aura-filter-card{padding:8px 13px;background:white;border:1px solid var(--screen-line);border-radius:16px;margin-block:12px}
+#app .aura-screen .aura-filter-card .hub-controls{margin:0;align-items:center}
+#app .aura-screen .aura-filter-card .hub-field :is(input,select){margin:0;width:min(100%,290px)}
+#app .aura-screen :is(.hub-question,.hub-item,details,.guided-sgk-source,.guided-quiz,.lesson-resources,.classic-quiz-meta,.classic-source-row){
+ padding:clamp(11px,1.7vw,17px);border:1px solid var(--screen-line);border-radius:14px;background:#fff;box-shadow:0 3px 12px #152d4a09;
+}
+#app .aura-screen :is(.guided-sgk-source,.classic-quiz-meta){background:#edf4ff;border-left:3px solid #7298ca}
+#app .aura-screen :is(.hub-item,.hub-question) h3,#app .aura-screen .lesson-resources>h3{
+ margin:0 0 5px;padding:0;border:0;color:var(--screen-ink);font-size:1.04rem;line-height:1.3;
+}
+#app .aura-screen :is(.library-group>h3,.hub-item>h4){color:var(--screen-ink)}
+#app .aura-screen .hub-item .meta{color:var(--screen-muted)}
+#app .aura-screen :is(.hub-item,.guided-sgk-source) a:not(.btn){color:var(--screen-accent);font-size:.87rem;font-weight:700;text-underline-offset:3px}
+#app .aura-screen .library-grid .hub-item{gap:6px}
+#app .aura-screen .library-grid .hub-item>.btn{margin:0}
+#app .aura-screen details>summary{color:var(--screen-ink);min-height:26px}
+#app .aura-screen details[open]>summary{margin-bottom:8px}
+#app .aura-screen .guided-choice{background:var(--screen-tint);border-color:var(--screen-line);border-radius:9px}
+#app .aura-screen .guided-choice:has(input:checked){background:#eaf2ff;border-color:#769bd2}
+#app .aura-screen .aura-work-state{
+ display:table;border-radius:7px;padding:4px 9px;margin-block:6px;background:#edf3fb;color:#203e69;font-size:.8rem;
+}
+#app .aura-screen [data-work-state=graded] .aura-work-state{background:#e4f5ee;color:#215b4a}
+#app .aura-screen [data-work-state=late] .aura-work-state{background:#fae9e8;color:#852c29}
+#app .aura-screen .aura-result-summary{padding:11px 14px;border:1px solid var(--screen-line);border-radius:12px;background:#edf4ff;font-weight:700}
+#app .aura-screen .guided-chapter-grid{gap:11px;margin-top:15px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+#app .aura-screen .guided-chapter-card{
+ position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:5px;min-height:78px;
+ padding:11px 39px 11px 14px;background:var(--screen-tint);border:1px solid var(--screen-line);border-radius:13px;box-shadow:0 3px 12px #152d4a09;
+}
+#app .aura-screen .guided-chapter-card:has(.btn:is(:hover,:focus-visible)){background:#edf4ff;border-color:#9fb8de}
+#app .aura-screen .guided-chapter-card .btn{position:static;min-height:0;padding:0;margin:0;width:auto;color:var(--screen-ink);border:0;background:none;text-align:left;font-size:.95rem;line-height:1.35}
+#app .aura-screen .guided-chapter-card .btn::after{content:"";position:absolute;inset:0;border-radius:13px}
+#app .aura-screen .guided-chapter-card .btn:focus-visible{outline:none}
+#app .aura-screen .guided-chapter-card .btn:focus-visible::after{outline:3px solid #345bba;outline-offset:2px}
+#app .aura-screen .guided-chapter-card::after{content:"";pointer-events:none;position:absolute;right:15px;top:calc(50% - 5px);width:7px;height:7px;border:solid var(--screen-accent);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+#app .aura-screen .guided-chapter-card .meta{font-size:.8rem;color:var(--screen-muted);margin:0}
+#app .aura-screen .aura-lesson-list{grid-template-columns:minmax(0,1fr)}
+#app .aura-screen .aura-lesson-list .guided-chapter-card{min-height:56px}
+#app .aura-overview :is(.aura-home-metric,.study-pending,.study-week,.aura-home-section),#app .aura-admin-overview .admin-workstep{border-color:var(--screen-line);border-radius:18px}
+#app .aura-overview :is(.aura-course-tile,.study-pending-item,.weekly-session){border-color:var(--screen-line);background:var(--screen-tint)}
+#app .aura-overview .aura-course-tile:hover{background:#edf4ff;border-color:#9fb8de}
+#app .aura-admin-overview .admin-workstep:nth-child(2){border-top-color:#477eb4}
+#app .aura-admin-overview .admin-workstep:nth-child(3){border-top-color:#43867b}
+@media(max-width:600px){
+ .aura-screen-head{border-radius:17px}
+ .aura-screen-mark{display:none}
+ #app .aura-screen .aura-filter-card .hub-field{width:100%}
+ #app .aura-screen .aura-filter-card .hub-field :is(input,select){width:100%}
+ #app .aura-screen :is(.aura-view-tabs,.library-tabs)>.btn{flex:1 1 auto;padding-inline:9px}
+ #app .aura-screen .guided-chapter-grid{grid-template-columns:minmax(0,1fr)}
+}

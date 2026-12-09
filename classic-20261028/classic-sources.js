@@ -1,3 +1,4 @@
+import {pageHeader} from "./classic-page-theme.js?v=1";
 const catalog=[
  {id:"m6-kntt-1",title:"Toán 6 · Tập 1",url:"https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/shs-toan-tap-1.4491546839"},
  {id:"m6-kntt-2",title:"Toán 6 · Tập 2",url:"https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/shs-toan-tap-2.4491552782"},
@@ -62,7 +63,9 @@ function boot(){
  async function show(notice="",mode="all",sourceId=""){
   const panel=make("section",null,"card classic-workspace");const info=make("p",notice,"meta");info.setAttribute("role","status");
   const titles={all:"Kho dữ liệu & Soạn học liệu",library:"Thư viện tài liệu",lessons:"Soạn bài",exams:"Đề kiểm tra"};
-  panel.append(make("h2",isAdmin?titles[mode]:"SGK lớp 6 và Học liệu"),action("Về trang chủ",()=>window.home()),info);
+  const heading=make("h2",isAdmin?titles[mode]:"SGK lớp 6 và Học liệu");
+  pageHeader(panel,heading,{label:isAdmin?"QUẢN TRỊ / HỌC LIỆU":"HỌC SINH / THƯ VIỆN",icon:mode==="lessons"||mode==="exams"?"edit":"library"});
+  panel.append(action("Về trang chủ",()=>window.home()),info);
   if(isAdmin&&mode==="all"){
    const steps=make("nav",null,"classic-quick-guide");steps.setAttribute("aria-label","Các bước soạn học liệu");
    [["Nhận PDF","classic-intake"],["Tạo bản nháp","classic-compose"],["Soạn & phát hành","classic-publish"]].forEach(([name,id])=>{

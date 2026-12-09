@@ -1,4 +1,5 @@
-import {createOtherSubjects} from "./classic-grade6-subjects.js?v=6";
+import {pageHeader} from "./classic-page-theme.js?v=1";
+import {createOtherSubjects} from "./classic-grade6-subjects.js?v=7";
 import {sgkReference} from "./classic-math6-sgk.js";
 import {books,chapters,byNumber,chapterAt,numbers} from "./classic-math6-curriculum.js";
 /* Original AURA teaching content aligned to the publisher's Toán 6, Tập 2, Bài 23. */
@@ -35,9 +36,11 @@ function lesson(back=previous){
  const lead=node("p","Học xong, em có thể nhận ra hai phân số bằng nhau, rút gọn và giải thích vì sao giá trị không đổi.");
 
  root.append(
-  button("Về danh sách bài học",back,false),
-  node("p","TOÁN 6 · CHƯƠNG PHÂN SỐ · BÀI GIẢNG AURA BIÊN SOẠN","meta"),
-  heading,sourceCard(23),lead,
+  button("Về danh sách bài học",back,false)
+ );
+ pageHeader(root,heading,{label:"TOÁN 6 / CHƯƠNG VI",description:"Bài 23 · Bài giảng AURA biên soạn"});
+ root.append(
+  sourceCard(23),lead,
   node("h3","1. Nhìn hình trước"),
   bars(),node("p","Hai thanh dài bằng nhau. Phần tô ở cả hai thanh cũng dài bằng nhau dù số miếng khác nhau."),
   node("h3","2. Nhớ quy tắc"),
@@ -80,12 +83,13 @@ function runQuiz(slot,quiz){
  };
  draw();
 }
-function openPage(title,subtitle,backLabel,back){
+function openPage(title,subtitle,backLabel,back,label="BÀI HỌC / LỚP 6"){
  const app=document.getElementById("app");if(!app)return null;
  if(document.body.classList.contains("student-shell"))window.setActive?.("lessons");
  const root=node("section",undefined,"card classic-workspace guided-lesson");
  const h=node("h2",title);h.tabIndex=-1;
- root.append(button(backLabel,back,false),h,node("p",subtitle,"meta"));
+ root.append(button(backLabel,back,false));
+ pageHeader(root,h,{label,description:subtitle});
  app.replaceChildren(root);h.focus();return root;
 }
 function sourceCard(number){
