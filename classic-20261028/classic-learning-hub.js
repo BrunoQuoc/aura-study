@@ -1,6 +1,6 @@
 import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
 import outline from "./classic-grade6-outline.js";
-import {chapters,numbers,byNumber} from "./classic-math6-curriculum.js";
+import {books,chapters,numbers,byNumber} from "./classic-math6-curriculum.js";
 
 import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=10";
 
@@ -8,6 +8,13 @@ import {makeHomework,deadlineText} from "./classic-homework.js?v=2";
 
 const subjects6=[{id:"toan",title:"Toán"},...subjects];
 const subjectName=id=>subjects6.find(s=>s.id===id)?.title??"Môn khác";
+const reader="https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/";
+const bookCatalog=subjects6.flatMap(s=>{
+ const urls=s.id==="toan"?books:[...new Set(outline[s.id].map(g=>reader+g.slug))];
+ return urls.map((url,i)=>({subject:s.id,url,title:s.title+" 6"+(urls.length>1?" · Tập "+(i+1):"")}));
+});
+const libraryTabs={books:"Sách giáo khoa",materials:"Tài liệu ôn tập",exams:"Đề luyện"};
+const searchKey=s=>String(s??"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/đ/g,"d").trim();
 const byUnit=new Map(content.map(l=>[l.subject+":"+l.number,l]));
 const units=id=>id==="toan"
  ?chapters.map(c=>({title:"Chương "+c.roman+" · "+c.title,items:numbers(c).map(n=>{const l=byNumber(n);return {number:"Bài "+n,title:n===23?"Mở rộng phân số. Phân số bằng nhau":l?.title??"",questions:(n===23?fractionQuiz:l?.quiz??[]).map(q=>({...q,study:"#toan6-bai-"+n}))}})}))
@@ -101,6 +108,10 @@ function setup(){
  const app=document.getElementById("app");
  let view=0;
  if(!isAdmin)window.AURA_LESSON_RESOURCES={mount:mountResources};
+ if(isAdmin){
+  window.AURA_ADMIN_LIBRARY=()=>openLibrary("books");
+  window.AURA_ADMIN_HUB_PDFS=async()=> (await all("items")).filter(r=>r.pdf).map(r=>({id:"aura-hub-"+r.id,title:r.title,pdf:r.pdf}));
+ }
  const hw=makeHomework({isAdmin,db:database,all,add,get,el,select,field,button,controls,page,download,subjectName,labels,showQuiz:take,lessonFor,study,showLesson});
  function page(title,notice=""){
   const root=el("section",null,"card classic-workspace hub");root.dataset.hubPage="";
@@ -120,14 +131,20 @@ function setup(){
   if(location.hash===hash)window.AURA_GUIDED_MATH6.openSubject(row.subject);
   else location.hash=hash;
  }
- if(!isAdmin)window.AURA_STUDENT_HUB={catalog:openCatalog,practice:()=>studentPage()};
+ function openLibrary(tab){
+  const hash=tab==="exams"?"#thu-vien-de-luyen":"#thu-vien";
+  if(location.hash===hash)return isAdmin?adminPage("import"):studentPage("",tab);
+  location.hash=hash;
+ }
+ if(!isAdmin)window.AURA_STUDENT_HUB={catalog:openCatalog,library:()=>openLibrary("books"),practice:()=>openLibrary("exams")};
  function mount(){
   if(app.querySelector("#classic-learning-hub-entry"))return;
   const entry=el("section",null,"card hub");entry.id="classic-learning-hub-entry";entry.dataset.hubPage="";
   const status=el("p","","meta");status.setAttribute("role","status");
   if(isAdmin){
-   entry.append(el("h2","Đề kiểm tra & tài liệu ngoài"),el("p","Dùng trên trình duyệt này, không đăng nhập và không đồng bộ.","meta"),
-    controls(button("Tự tạo đề lớp 6",()=>adminPage("auto"),true),button("Thêm đề hoặc bài giảng PDF",()=>adminPage("import")),button("Giao bài & xem kết quả",()=>hw.admin())),status);
+   entry.append(el("h2","Thư viện & đề kiểm tra"),el("p","Thêm tài liệu, gắn vào bài học hoặc tạo đề ngay trong Thư viện.","meta"),
+    controls(button("Tự tạo đề lớp 6",()=>adminPage("auto"),true),button("Mở Thư viện",()=>openLibrary("books")),button("Giao bài & xem kết quả",()=>hw.admin())),status);
+   app.querySelector("#classic-source-entry")?.remove();
    app.prepend(entry);return;
   }
   const hero=app.querySelector(".hero"),old=hero?.querySelector(".btn");
@@ -138,16 +155,14 @@ function setup(){
   if(old){old.replaceWith(start);start.parentNode.append(hint)}
   else entry.append(start,hint);
   const previousTools=app.querySelector(".classic-tools");
-  const source=previousTools?.querySelector("#classic-source-entry button");
   const oldFraction=previousTools?.querySelector("#classic-assignment-entry button");
   previousTools?.remove();
   app.querySelector(":scope > .sectionhead")?.remove();app.querySelector(":scope > .subjects")?.remove();
   const today=el("div",null,"hub-today");today.append(el("h3","Cần làm hôm nay"));
   entry.append(el("h2","Học và luyện đề"),el("p","Đọc bài giảng → làm câu luyện → làm đề được giao. Đề và tài liệu đúng chủ đề nằm ngay trong từng bài.","meta"),today,
-   controls(button("Học theo SGK",openCatalog,true),button("Bài được giao",()=>hw.student()),button("Kho đề & học liệu",()=>studentPage())),status);
+   controls(button("Học theo SGK",openCatalog,true),button("Bài được giao",()=>hw.student()),button("Thư viện",()=>openLibrary("books"))),status);
   const more=el("details",null,"study-more");
   more.append(el("summary","Tài liệu và công cụ khác"),controls(
-   ...(source?[button("Sách giáo khoa & bài giảng đã gửi",()=>source.click())]:[]),
    ...(oldFraction?[button("Bài Phân số cũ",()=>oldFraction.click())]:[]),
    button("Công cụ tạo đề cũ",()=>window.generator())));
   entry.append(more);
@@ -163,7 +178,9 @@ function setup(){
  const original=window.home;window.home=function(...args){view++;const r=original.apply(this,args);mount();return r};
  mount();
  const route=()=>{
-  const task=isAdmin&&location.hash==="#gan-bai-23"?adminPage("import","",sampleRef):location.hash==="#bai-duoc-giao"?(isAdmin?hw.admin():hw.student()):location.hash==="#de-va-hoc-lieu"?(isAdmin?adminPage():studentPage()):null;
+  const key=location.hash;
+  const task=key==="#thu-vien"?(isAdmin?adminPage("import"):studentPage("","books"))
+   :!isAdmin&&key==="#thu-vien-de-luyen"?studentPage("","exams"):isAdmin&&location.hash==="#gan-bai-23"?adminPage("import","",sampleRef):location.hash==="#bai-duoc-giao"?(isAdmin?hw.admin():hw.student()):location.hash==="#de-va-hoc-lieu"?(isAdmin?adminPage():studentPage()):null;
   task?.catch(e=>{const {msg}=page("Đề và học liệu");msg.textContent=e.message});
  };
  addEventListener("hashchange",route);
@@ -172,8 +189,15 @@ function setup(){
  async function adminPage(mode="auto",notice="",ref=null){
   const token=++view;
   const {root,msg}=page("Kho đề & học liệu lớp 6",notice);
+  if(location.hash==="#thu-vien")window.setActive?.("library");
   root.append(controls(button("Về trang chủ",()=>window.home()),button("Tự tạo đề",()=>adminPage("auto","",ref),mode==="auto"),
    button("Nhập PDF bên ngoài",()=>adminPage("import","",ref),mode==="import"),button("Giao bài & xem kết quả",()=>hw.admin())));
+  if(window.AURA_CLASSIC_SOURCES){
+   const old=el("details");old.append(el("summary","Nguồn đã lưu và soạn bài"),controls(
+    button("Kho PDF nguồn cũ",()=>window.AURA_CLASSIC_SOURCES.openSourceShelf()),
+    button("Soạn hoặc sửa bài giảng",()=>window.AURA_ADMIN_LESSONS())));
+   root.append(old);
+  }
   if(mode==="auto")autoEditor(root,ref);
   else importEditor(root,ref);
   const [items,attempts]=await Promise.all([all("items"),all("attempts")]);
@@ -184,7 +208,8 @@ function setup(){
    const {title,published,kind,subject}=row;
    const details=el("details");details.append(el("summary",title+" · "+(published?"Đang hiện cho học sinh":"Bản nháp")),
     el("p",subjectName(subject)+" · "+row.scope+" · "+labels[kind],"meta"));
-   if(row.pdf)details.append(button("Tải PDF gốc",()=>download(row)));
+   if(row.pdf)details.append(controls(button("Tải PDF gốc",()=>download(row)),
+    button("Soạn bài từ PDF này",()=>window.AURA_CLASSIC_SOURCES?.composeFrom("aura-hub-"+row.id))));
    if(row.questions.length){
     const check=el("details");check.append(el("summary","Xem câu hỏi và đáp án"));
     const ol=el("ol");
@@ -283,6 +308,17 @@ function setup(){
   const kind=select([["lesson",labels.lesson],["exam",labels.exam],["test",labels.test]]);
   const file=el("input");file.type="file";file.accept=".pdf,application/pdf";
   const title=el("input");title.maxLength=120;title.placeholder="Ví dụ: Đề giữa kỳ từ trường";
+  const reuse=select([["","Dùng tệp mới"]]);
+  let older=[];
+  const reuseLabel=field("Hoặc chọn PDF nguồn đã lưu",reuse);reuseLabel.hidden=true;
+  window.AURA_CLASSIC_SOURCES?.sourcePdfs().then(rows=>{
+   older=rows;for(const r of older)reuse.append(option(r.title,r.id));reuseLabel.hidden=!older.length;
+  }).catch(()=>{});
+  reuse.onchange=()=>{
+   file.disabled=!!reuse.value;
+   const entry=older.find(r=>r.id===reuse.value);
+   if(entry&&!title.value.trim())title.value=entry.title;
+  };
   const key=el("textarea");key.rows=2;key.maxLength=240;key.placeholder="A C B D";
   const keyLabel=field("Đáp án trắc nghiệm theo thứ tự (không bắt buộc)",key);
   const desc=el("p","","meta");
@@ -292,42 +328,100 @@ function setup(){
   kind.onchange=explain;explain();
   root.append(el("h3","Thêm đề thi, bài kiểm tra hoặc bài giảng PDF"),
    el("p","Chọn môn, chương và một bài cụ thể để PDF hiện trong đúng bài SGK, ở bất kỳ môn nào đang có.","meta"),controls(field("Loại tài liệu",kind),field("Tên tài liệu",title)),
-   p.container,field("Tệp PDF bên ngoài (tối đa 15 MiB)",file),desc,keyLabel,
+   p.container,field("Tệp PDF bên ngoài (tối đa 15 MiB)",file),reuseLabel,desc,keyLabel,
    button("Lưu PDF làm bản nháp",async()=>{
-    const f=file.files?.[0];
-    if(!f||f.size<5||f.size>15*1024*1024||!f.name.toLowerCase().endsWith(".pdf")||await f.slice(0,5).text()!=="%PDF-")
+    const previous=older.find(r=>r.id===reuse.value);
+    const f=previous?.pdf??file.files?.[0];
+    if(!f||f.size<5||f.size>15*1024*1024||(!previous&&!f.name.toLowerCase().endsWith(".pdf"))||await f.slice(0,5).text()!=="%PDF-")
      throw Error("Chọn tệp PDF hợp lệ, tối đa 15 MiB.");
     const questions=kind.value==="lesson"?[]:keyQuestions(key.value);
     const {subject,scope,ref}=p.selection();
-    await add("items",{id:crypto.randomUUID(),at:Date.now(),kind:kind.value,subject,scope,lessonRef:ref,title:title.value.trim()||f.name,
-     questions,pdf:new Blob([f],{type:"application/pdf"}),fileName:f.name,published:false});
+    await add("items",{id:crypto.randomUUID(),at:Date.now(),kind:kind.value,subject,scope,lessonRef:ref,title:title.value.trim()||previous?.title||f.name||"Tài liệu PDF",
+     questions,pdf:new Blob([f],{type:"application/pdf"}),fileName:f.name||"tai-lieu.pdf",published:false});
     await adminPage("import","Đã lưu PDF làm bản nháp. Tệp vẫn nằm trên máy này.",ref);
    },true));
  }
- async function studentPage(initialSubject=""){
-  const token=++view;const {root}=page("Luyện đề & học liệu bổ sung");
-  root.append(controls(button("Về trang chủ",()=>window.home()),button("Học theo SGK",openCatalog),button("Làm mới danh sách",()=>studentPage(initialSubject))));
-  const items=(await all("items")).filter(r=>r.published).sort((a,b)=>b.at-a.at);
-  if(token!==view||!root.isConnected)return;
-  const subject=select([["","Tất cả các môn"],...subjects6.map(s=>[s.id,s.title])]);
-  subject.value=initialSubject;
-  const kind=select([["","Tất cả"],...Object.entries(labels)]);
-  const shelf=el("div");
-  root.append(controls(field("Lọc theo môn",subject),field("Lọc theo loại",kind)),shelf);
-  const draw=()=>{
+ async function studentPage(initialSubject="",initialTab="all"){
+  const token=++view;const {root,msg}=page("Thư viện lớp 6");
+  window.setActive?.(initialTab==="exams"?"study-practice":"library");
+  const filters=el("div");
+  const shelf=el("div",null,"library-shelf");
+  const navigation=el("nav",null,"hub-controls library-tabs");navigation.setAttribute("aria-label","Các nhóm trong Thư viện");
+  const subject=select([["","Tất cả các môn"],...subjects6.map(s=>[s.id,s.title])]);subject.value=initialSubject;
+  const query=el("input");query.type="search";query.placeholder="Tên, chương hoặc bài…";
+  let tab=initialTab,items=[],published=[],pending=true;
+  root.append(el("p","Tìm sách của nhà xuất bản, tài liệu ôn và đề luyện. Bài được giao có hạn nộp nằm ở mục riêng.","meta"),navigation,
+   controls(button("Về trang chủ",()=>window.home()),button("Bài được giao",()=>hw.student())),filters,shelf);
+  const tabs=Object.entries(libraryTabs).map(([value,name])=>{
+   const control=button(name,()=>{
+    tab=value;paintTabs();draw();
+   });
+   navigation.append(control);return [value,control];
+  });
+  function paintTabs(){
+   for(const [value,control] of tabs){const on=value===tab;control.setAttribute("aria-pressed",String(on));control.classList.toggle("primary",on);control.classList.toggle("soft",!on)}
+  }
+  filters.append(controls(field("Lọc theo môn",subject),field("Tìm trong thư viện",query),button("Làm mới danh sách",()=>studentPage(subject.value,tab))));
+  function renderHeading(label){
+   const group=el("section",null,"library-group");group.append(el("h3",label));shelf.append(group);return group;
+  }
+  function hit(id,terms){return (!subject.value||id===subject.value)&&searchKey(terms).includes(searchKey(query.value))}
+  function draw(){
    shelf.replaceChildren();
-   for(const r of items.filter(x=>(!subject.value||x.subject===subject.value)&&(!kind.value||x.kind===kind.value))){
-    const article=el("article",null,"hub-item");
-    article.append(el("h3",r.title),el("p",labels[r.kind]+" · "+subjectName(r.subject)+" · "+r.scope,"meta"));
-    if(r.pdf)article.append(button("Tải PDF · "+r.title,()=>download(r)));
-    const ref=lessonFor(r.lessonRef,r.subject);
-    if(ref)article.append(button("Mở bài học liên quan",()=>showLesson(ref)));
-    if(r.questions.length)article.append(button("Làm bài · "+r.title,()=>take(r,null,ref),true));
-    shelf.append(article);
+   if(tab==="books"){
+    const group=renderHeading("Sách giáo khoa điện tử");
+    group.append(el("p","Đường dẫn chính thức của Nhà xuất bản Giáo dục Việt Nam; một số sách có thể yêu cầu quyền đọc.","meta"));
+    const grid=el("div",null,"library-grid");
+    for(const book of bookCatalog.filter(b=>hit(b.subject,b.title))){
+     const article=el("article",null,"hub-item");
+     const link=el("a","Mở sách tại nhà xuất bản");link.href=book.url;link.target="_blank";link.rel="noopener noreferrer";
+     article.append(el("h4",book.title),link,button("Mở bài học · "+subjectName(book.subject),()=>study({subject:book.subject})));
+     grid.append(article);
+    }
+    group.append(grid);
+    if(!grid.childElementCount)group.append(el("p","Không tìm thấy sách phù hợp.","meta"));
+    return;
    }
-   if(!shelf.childElementCount)shelf.append(el("p","Chưa có đề hoặc tài liệu phù hợp trên trình duyệt này.","meta"));
-  };
-  subject.onchange=kind.onchange=draw;draw();
+   if(pending){shelf.append(el("p","Đang tải tài liệu trên trình duyệt này…","meta"));return}
+   const groups=tab==="all"?["materials","exams"]:[tab];
+   for(const section of groups){
+    const group=renderHeading(libraryTabs[section]);
+    let count=0;
+    for(const r of items){
+     if((section==="materials")!==(r.kind==="lesson"))continue;
+     const ref=lessonFor(r.lessonRef,r.subject);
+     const target=matchRef(ref);
+     const where=[subjectName(r.subject),target?units(target.subject)[target.group].title:null,target?.item.number,target?.item.title||(!target?r.scope:null)].filter(Boolean).join(" · ");
+     if(!hit(r.subject,r.title+" "+where+" "+labels[r.kind]))continue;
+     const article=el("article",null,"hub-item");
+     article.append(el("h4",r.title),el("p",where+" · "+labels[r.kind],"meta"));
+     const actions=controls();
+     if(r.pdf)actions.append(button("Tải PDF · "+r.title,()=>download(r)));
+     if(ref)actions.append(button("Mở bài học liên quan",()=>showLesson(ref)));
+     if(r.questions.length)actions.append(button("Làm bài · "+r.title,()=>take(r,null,ref),true));
+     article.append(actions);group.append(article);count++;
+    }
+    if(section==="materials"&&!subject.value)for(const r of published){
+     if(!hit("",r.title+" "+r.sourceTitle))continue;
+     const details=el("details"),body=el("p",r.body,"hub-answer");
+     details.append(el("summary",r.title),el("p","Bài giảng Admin đã xuất bản · Nguồn: "+r.sourceTitle,"meta"),body);
+     group.append(details);count++;
+    }
+    if(!count)group.append(el("p","Chưa có mục phù hợp trên trình duyệt này.","meta"));
+    if(section==="exams"&&!query.value&&!subject.value){
+     const legacy=el("details");
+     legacy.append(el("summary","Đề và bài ôn từ bản cũ"),button("Mở kho ôn tập cũ",()=>window.library()));
+     group.append(legacy);
+    }
+   }
+  }
+  subject.onchange=query.oninput=draw;paintTabs();draw();
+  try{
+   const [list,notes]=await Promise.all([all("items"),window.AURA_CLASSIC_SOURCES?.publishedLessons()??[]]);
+   if(token!==view||!root.isConnected)return;
+   items=list.filter(r=>r.published).sort((a,b)=>b.at-a.at);published=notes;
+  }catch(e){if(root.isConnected)msg.textContent=e.message||"Chưa đọc được tài liệu trên máy này."}
+  finally{pending=false;if(token===view&&root.isConnected)draw()}
  }
  function showLesson(ref){
   const path=pathFor(ref);
@@ -404,7 +498,7 @@ function setup(){
  function take(row,assignment,returnRef=null){
   view++;const {root,msg}=page(row.title);
   root.append(controls(
-   assignment?button("Về bài được giao",assignment.back):button("Về kho đề",()=>studentPage(row.subject)),
+   assignment?button("Về bài được giao",assignment.back):button("Về kho đề",()=>studentPage(row.subject,"exams")),
    ...(returnRef?[button("Về bài SGK",()=>showLesson(returnRef),true)]:[])));
   if(assignment)root.append(el("p","Hạn nộp: "+deadlineText(assignment.row.due),"meta"));
   if(row.pdf)root.append(el("p","Đọc đề trong PDF rồi chọn đáp án dưới đây.","meta"),button("Tải PDF đề gốc",()=>download(row)));

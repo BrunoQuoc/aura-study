@@ -1,0 +1,72 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require('playwright-core');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN,args:['--disable-background-networking','--no-proxy-server']});
+ try{
+  const c=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,acceptDownloads:true});
+  const base='https://classic-library.test/classic-20261028/';
+  await c.route('**/*',r=>{
+   const u=new URL(r.request().url());assert.equal(u.origin,'https://classic-library.test');
+   const root=path.resolve(__dirname,'../classic-20261028'),f=path.join(root,path.basename(u.pathname));
+   return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.fulfill({status:404});
+  });
+  const a=await c.newPage(),p=await c.newPage(),errors=[];
+  for(const t of [a,p]){t.on('pageerror',e=>errors.push(e.message));t.setDefaultTimeout(10000)}
+  function click(t,name){return t.getByRole('button',{name,exact:true}).click()}
+  const shelf=p.locator('.library-shelf');
+  const title='Phiếu ôn Hỗn hợp';
+  await p.goto(base+'student-direct.html');
+  await p.locator('.mobilebar button').nth(1).click();
+  await p.getByRole('heading',{name:'Thư viện lớp 6',exact:true}).waitFor();
+  assert.equal(await shelf.getByRole('link',{name:'Mở sách tại nhà xuất bản'}).count(),11);
+  await p.getByLabel('Lọc theo môn').selectOption('anh');
+  const books=await shelf.getByRole('link',{name:'Mở sách tại nhà xuất bản'}).evaluateAll(a=>a.map(x=>x.href));
+  assert.equal(books.length,2);assert.ok(books.every(x=>x.startsWith('https://sachdientu.nxbgd.vn/')&&x.includes('sgk-tieng-anh-6')));
+  await p.getByLabel('Lọc theo môn').selectOption('');
+  await click(p,'Tài liệu ôn tập');await shelf.getByText(/Chưa có mục phù hợp/).waitFor();
+  await a.goto(base+'admin-direct.html');
+  await a.locator('.mobilebar button').nth(1).click();
+  await a.getByRole('heading',{name:'Kho đề & học liệu lớp 6'}).waitFor();
+  await a.getByText('Nguồn đã lưu và soạn bài',{exact:true}).click();await click(a,'Kho PDF nguồn cũ');
+  await a.getByLabel('Tệp PDF đầu vào').setInputFiles({name:'phieu-nguon.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF\n')});
+  await a.getByLabel('Tên tài liệu').fill(title);await click(a,'Lưu PDF vào kho');
+  await a.getByText('Đã lưu PDF; chưa đưa cho học sinh.',{exact:true}).waitFor();
+  await a.locator('.mobilebar button').nth(1).click();
+  await a.getByLabel('Hoặc chọn PDF nguồn đã lưu').selectOption({label:title});
+  assert.equal(await a.getByLabel('Tên tài liệu').inputValue(),title);
+  await a.getByLabel('Môn học',{exact:true}).selectOption('khtn');
+  await a.getByLabel('Chương hoặc chủ đề').selectOption('3');
+  await a.getByLabel('Bài gắn với tài liệu').selectOption('Bài 16');
+  await click(a,'Lưu PDF làm bản nháp');
+  await a.getByText(title+' · Bản nháp',{exact:true}).waitFor();
+  await click(p,'Làm mới danh sách');await shelf.getByText(/Chưa có mục phù hợp/).waitFor();
+  await a.getByText(title+' · Bản nháp',{exact:true}).click();await click(a,'Soạn bài từ PDF này');
+  assert.match(await a.getByLabel('Nguồn soạn bài').inputValue(),/^aura-hub-/);
+  await a.getByLabel('Tên bản nháp').fill('Ghi chú đã phát hành');
+  await click(a,'Tạo khung bản nháp');await a.getByText('Bài học · Ghi chú đã phát hành · Bản nháp',{exact:true}).click();
+  await a.getByLabel('Nội dung Ghi chú đã phát hành').fill('Chất tinh khiết và hỗn hợp là hai khái niệm khác nhau, nhớ giải thích bằng ví dụ.');
+  await click(a,'Xuất bản cho Student');
+  await a.getByText('Đã xuất bản trên trình duyệt này.',{exact:true}).waitFor();
+  await a.locator('.mobilebar button').nth(1).click();
+  await a.getByText(title+' · Bản nháp',{exact:true}).click();await click(a,'Hiện cho học sinh');
+  await a.getByText(title+' · Đang hiện cho học sinh',{exact:true}).waitFor();
+  await click(p,'Làm mới danh sách');
+  await shelf.getByText('Ghi chú đã phát hành',{exact:true}).waitFor();
+  await shelf.getByRole('heading',{name:title,exact:true}).waitFor();
+  await p.getByLabel('Lọc theo môn').selectOption('khtn');
+  await p.getByLabel('Tìm trong thư viện').fill('hon hop');
+  await shelf.getByRole('heading',{name:title,exact:true}).waitFor();
+  assert.match(await shelf.locator('article').textContent(),/Hỗn hợp và tách chất.*Bài 16/);
+  const download=p.waitForEvent('download');
+  await click(p,'Tải PDF · '+title);assert.equal((await download).suggestedFilename(),'phieu-nguon.pdf');
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await click(p,'Mở bài học liên quan');
+  await p.getByRole('heading',{name:/^Bài 16 ·/}).waitFor();
+  await p.locator('.lesson-resources').getByRole('button',{name:'Tải PDF · '+title}).waitFor();
+  await p.locator('.mobilebar button').nth(3).click();
+  await p.getByRole('button',{name:'Đề luyện',exact:true,pressed:true}).waitFor();
+  assert.equal(await shelf.getByRole('heading',{name:title,exact:true}).count(),0);
+  assert.deepEqual(errors,[]);
+  console.log('PASS: one library, 11 official book links, reuse old private PDF, draft stays hidden, published lesson, search, download and exact lesson.');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

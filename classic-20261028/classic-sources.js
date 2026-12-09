@@ -52,6 +52,8 @@ function boot(){
    tx.onabort=()=>reject(Error(tx.error?.name==="ConstraintError"?"Tài liệu này đã có trong kho.":"Không lưu được dữ liệu."));
   });
  }
+ const publishedLessons=async()=> (await read("drafts")).filter(r=>r.state==="PUBLISHED"&&r.kind!=="exam").map(({id,title,body,sourceTitle})=>({id,title,body,sourceTitle}));
+ if(!isAdmin)window.AURA_CLASSIC_SOURCES={publishedLessons};
  function shelf(panel){
   panel.append(make("h3","SGK lớp 6 · Kết nối tri thức"),make("p","Danh mục nguồn NXB đã đăng ký. Nếu trang đọc không mở, xem trang giới thiệu chính thức phía dưới.","meta"));
   for(const s of catalog){const row=make("p",null,"classic-source-row");row.append(link(s.title+" · NXB Giáo dục Việt Nam",s.url));if(isAdmin)row.append(action("Soạn từ tập này",()=>openAdmin("lessons",s.id)));panel.append(row)}
@@ -76,19 +78,19 @@ function boot(){
   }
   if(isAdmin&&mode==="lessons"){
    panel.append(make("p","Chọn nguồn từ Thư viện, soạn bản nháp rồi phát hành bài dạy hoặc bài học cho Student. Không cần tải lại tệp gốc.","meta"),
-    action("Về Thư viện tài liệu",()=>openAdmin("library")),
+    action("Về Thư viện tài liệu",()=>window.AURA_ADMIN_LIBRARY()),
     action("Soạn đề kiểm tra riêng",()=>openAdmin("exams")));
   }
   if(isAdmin&&mode==="exams"){
    panel.append(make("p","Khu soạn đề riêng. Đề và đáp án nháp chưa hiển thị cho Student.","meta"),
-    action("Về Bài học",()=>openAdmin("lessons")),action("Về Thư viện tài liệu",()=>openAdmin("library")));
+    action("Về Bài học",()=>openAdmin("lessons")),action("Về Thư viện tài liệu",()=>window.AURA_ADMIN_LIBRARY()));
   }
   if(!isAdmin||mode==="all"||mode==="library")shelf(panel);
   app.replaceChildren(panel);
   if(isAdmin&&mode==="lessons")window.AURA_GUIDED_MATH6?.mount(panel);
   if(isAdmin&&mode==="lessons")window.AURA_CLASSIC_PAGE_ILLUSTRATIONS?.displayEditor(panel);
   if(isAdmin)await inbox(panel,mode,sourceId);else{
-   const rows=(await read("drafts")).filter(r=>r.state==="PUBLISHED"&&r.kind!=="exam");
+   const rows=await publishedLessons();
    panel.append(make("h3","Học liệu đã xuất bản trên máy này"));
    if(!rows.length)panel.append(make("p","Chưa có bài nào được xuất bản.","meta"));
    for(const row of rows){const details=make("details");const body=make("p",row.body);body.style.whiteSpace="pre-wrap";details.append(make("summary",row.title),make("p","Nguồn tham chiếu: "+row.sourceTitle,"meta"),body);panel.append(details)}
@@ -100,6 +102,11 @@ function boot(){
  }
  if(isAdmin){
   window.AURA_ADMIN_LIBRARY=()=>openAdmin("library");
+  window.AURA_CLASSIC_SOURCES={
+   sourcePdfs:()=>read("sources"),
+   openSourceShelf:()=>openAdmin("library"),
+   composeFrom:id=>openAdmin("lessons",id),
+  };
   window.AURA_ADMIN_LESSONS=()=>openAdmin("lessons");
  }
  function step(text,id){const heading=make("h3",text);heading.id=id;heading.tabIndex=-1;return heading}
@@ -119,6 +126,7 @@ function boot(){
   }));
   }
   const localSources=await read("sources");
+  const addedSources=await window.AURA_ADMIN_HUB_PDFS?.().catch(()=>[])??[];
   if(imports){
   panel.append(make("h3","PDF đã nhận"));
   if(!localSources.length)panel.append(make("p","Chưa có PDF trong kho này.","meta"));
@@ -131,7 +139,7 @@ function boot(){
   }
   }
   if(mode==="library")return;
-  const sources=catalog.concat(localSources);
+  const sources=catalog.concat(localSources,addedSources);
   const source=field(make("select"),"Nguồn soạn bài");
   for(const s of sources){const entry=make("option",s.title);entry.value=s.id;source.append(entry)}
   if(sources.some(x=>x.id===sourceId))source.value=sourceId;

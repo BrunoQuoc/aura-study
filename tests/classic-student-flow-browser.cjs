@@ -83,7 +83,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await desktop.getByRole('button',{name:'Bắt đầu học Tiếng Anh',exact:true}).click();
   await desktop.getByRole('heading',{name:'Tiếng Anh 6',exact:true}).waitFor();
   await desktop.locator('aside').getByRole('button',{name:/Luyện đề/}).click();
-  await desktop.getByRole('heading',{name:'Luyện đề & học liệu bổ sung'}).waitFor();
+  await desktop.getByRole('heading',{name:'Thư viện lớp 6'}).waitFor();
   await desktop.getByRole('button',{name:'Mở bài học liên quan',exact:true}).click();
   await desktop.getByRole('heading',{name:/Bài 1 · /}).waitFor();
   assert.deepEqual(errors,[]);

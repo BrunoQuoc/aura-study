@@ -27,3 +27,9 @@
 .student-shell .hub .study-more summary{list-style:revert;cursor:pointer;font-weight:600}
 .lesson-flow .hub-controls>.btn{white-space:normal;text-align:left}
 .guided-lesson :is(h2,h3,.guided-quiz,.lesson-resources){scroll-margin-top:90px}
+.hub .library-tabs{margin:16px 0;border-bottom:1px solid #8895b65e;padding-bottom:12px}
+.hub .library-group+.library-group{margin-top:20px}
+.hub .library-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px}
+.hub .library-grid>.hub-item{display:grid;justify-items:start;gap:10px;margin:0}
+.hub .library-shelf button{text-align:left;white-space:normal}
+.hub .library-shelf .hub-item>p{margin:6px 0}
