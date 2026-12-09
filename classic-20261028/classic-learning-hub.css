@@ -12,3 +12,8 @@
 .hub .hub-question label{display:flex;align-items:center;gap:8px;padding:5px 0;min-height:35px}
 .hub [role=status]:not(:empty){color:inherit;font-weight:650;padding:8px;border-left:3px solid #649aff}
 @media(max-width:600px){.hub .hub-controls>.hub-field{flex-basis:100%}.hub .hub-controls>.btn{white-space:normal}}
+.hub .hub-today{padding:14px;border:1px solid #649aff65;border-radius:12px;margin:6px 0 18px}
+.hub .hub-today h3{margin-top:0}
+.hub .hub-pill{border:1px solid #8895b65e;border-radius:20px;padding:5px 10px}
+.hub .hub-answer{white-space:pre-wrap;overflow-wrap:anywhere}
+.hub .hub-item h4{margin:0}

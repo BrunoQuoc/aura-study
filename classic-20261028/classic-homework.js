@@ -1,0 +1,185 @@
+import {openPilotDb,listLocal,profileCreate} from "./classic-assignment-store.js";
+
+const VN="Asia/Ho_Chi_Minh";
+const dt=new Intl.DateTimeFormat("vi-VN",{timeZone:VN,dateStyle:"short",timeStyle:"short"});
+const day=new Intl.DateTimeFormat("en-CA",{timeZone:VN,year:"numeric",month:"2-digit",day:"2-digit"});
+export const deadlineText=ms=>dt.format(ms);
+const endToday=now=>Date.parse(day.format(now)+"T23:59:59+07:00");
+const choiceKey="homework-active-profile";
+const titles={todo:"Chưa làm",late:"Quá hạn",submitted:"Đã nộp",graded:"Đã chấm"};
+function status(row,now=Date.now()){
+ return row.result?.score!=null?"graded":row.result?"submitted":now>=row.due?"late":"todo";
+}
+export function makeHomework({db,all,add,get,el,select,field,button,controls,page,download,subjectName,labels,showQuiz}){
+ let profilesDb;
+ const profiles=async()=>listLocal(await (profilesDb??=openPilotDb().catch(e=>{profilesDb=null;throw e})), "profiles");
+ function active(people){
+  const saved=localStorage.getItem(choiceKey);
+  return people.some(p=>p.id===saved)?saved:people.length===1?people[0].id:"";
+ }
+ function remember(id){try{localStorage.setItem(choiceKey,id)}catch{}}
+ function pick(people,title,initial=""){
+  const s=select([["","Chọn học sinh"],...people.map(p=>[p.id,p.name])]);s.value=initial;
+  return [s,field(title,s)];
+ }
+ function dateInput(){
+  const input=el("input");input.type="datetime-local";
+  input.value=day.format(Date.now()+86400000)+"T20:00";
+  return input;
+ }
+ async function update(id,fn){
+  const conn=await db();
+  return new Promise((resolve,reject)=>{
+   const tx=conn.transaction("work","readwrite"),os=tx.objectStore("work"),r=os.get(id);
+   let failure,value;
+   r.onsuccess=()=>{try{value=fn(r.result);os.put(value)}catch(e){failure=e;tx.abort()}};
+   tx.oncomplete=()=>resolve(value);
+   tx.onabort=()=>reject(failure??Error("Không lưu được bài. Hãy thử lại."));
+  });
+ }
+ function summary(root,rows){
+  const counts=Object.keys(titles).map(id=>el("span",titles[id]+" "+rows.filter(a=>status(a)===id).length,"hub-pill"));
+  root.append(controls(...counts));
+ }
+ function create(root){
+  const name=el("input");name.maxLength=40;name.placeholder="Ví dụ: Học sinh thử";
+  root.append(controls(field("Tên hồ sơ học sinh",name),button("Tạo hồ sơ",async()=>{
+   if(name.value.trim().length<2)throw Error("Nhập tên có ít nhất 2 ký tự.");
+   await profileCreate(await profilesDb,name.value);
+   return admin("Đã tạo hồ sơ trên trình duyệt này.");
+  })));
+ }
+ async function admin(notice="",itemId=""){
+  const {root}=page("Giao bài có hạn nộp",notice);
+  root.append(controls(button("Về trang chủ",()=>window.home())));
+  const [items,people,rows]=await Promise.all([all("items"),profiles(),all("work")]);
+  if(!root.isConnected)return;
+  const exams=items.filter(x=>x.kind!=="lesson"&&x.published).sort((a,b)=>b.at-a.at);
+  root.append(el("p","Chọn đề đã hiện cho học sinh, chọn hồ sơ, rồi đặt hạn theo giờ Việt Nam. Chỉ lưu trên trình duyệt này.","meta"));
+  root.append(el("h3","Hồ sơ học sinh"));
+  create(root);
+  if(!exams.length)root.append(el("p","Chưa có đề đã hiện để giao. Anh có thể tạo đề hoặc nhập đề PDF trong Kho đề.","meta"));
+  else if(!people.length)root.append(el("p","Tạo một hồ sơ trước khi giao bài.","meta"));
+  else {
+   const [person,personField]=pick(people,"Học sinh nhận đề",people.length===1?people[0].id:"");
+   const exam=select(exams.map(x=>[x.id,x.title+" · "+labels[x.kind]]));if(exams.some(x=>x.id===itemId))exam.value=itemId;
+   const due=dateInput();
+   root.append(el("h3","Giao đề từ kho"),controls(field("Đề cần giao",exam),personField,field("Hạn nộp (giờ Việt Nam)",due)),
+    button("Giao đề",async()=>{
+     const p=people.find(x=>x.id===person.value);
+     if(!p)throw Error("Chọn học sinh nhận đề.");
+     const item=await get("items",exam.value);
+     if(!item?.published||item.kind==="lesson")throw Error("Đề không còn sẵn sàng để giao.");
+     const now=Date.now(),until=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(due.value)?Date.parse(due.value+"+07:00"):NaN;
+     if(!Number.isFinite(until)||until<=now)throw Error("Hạn nộp phải sau thời điểm hiện tại.");
+     await add("work",{id:crypto.randomUUID(),learnerId:p.id,itemId:item.id,title:item.title,subject:item.subject,kind:item.kind,scope:item.scope,at:now,due:until,result:null});
+     return admin("Đã giao đề cho "+p.name+".");
+    },true));
+  }
+  root.append(el("h3","Theo dõi bài đã giao"));summary(root,rows);
+  if(!rows.length)root.append(el("p","Chưa có bài được giao.","meta"));
+  for(const row of rows.sort((a,b)=>b.at-a.at)){
+   const n=el("article",null,"hub-item");
+   n.append(el("h4",row.title),el("p",(people.find(p=>p.id===row.learnerId)?.name??"Hồ sơ trên máy")+" · "+subjectName(row.subject)+" · Hạn "+deadlineText(row.due),"meta"),el("strong",titles[status(row)]));
+   if(row.result?.score!=null)n.append(el("p",row.result.score+"/10"+(row.result.total?" · "+row.result.correct+"/"+row.result.total+" câu đúng":"")));
+   if(row.result?.submittedNote!=null){
+    const answer=el("details");const note=el("p",row.result.submittedNote,"hub-answer");
+    answer.append(el("summary","Xem bài nộp"),note);n.append(answer);
+    if(row.result.score==null){
+     const score=el("input");score.type="number";score.min="0";score.max="10";score.step="0.1";
+     n.append(controls(field("Điểm /10 · "+row.title,score),button("Lưu điểm · "+row.title,async()=>{
+      const value=Number(score.value);
+      if(score.value===""||!Number.isFinite(value)||value<0||value>10)throw Error("Nhập điểm từ 0 đến 10.");
+      await update(row.id,live=>{
+       if(!live?.result||live.result.score!=null)throw Error("Bài này đã được chấm hoặc chưa nộp.");
+       return {...live,result:{...live.result,score:Math.round(value*10)/10}};
+      });
+      return admin("Đã chấm bài.");
+     })));
+    }
+   }
+   root.append(n);
+  }
+ }
+ async function student(selected="",filter="all"){
+  const {root}=page("Bài được giao");
+  root.append(controls(button("Về trang chủ",()=>window.home())));
+  const [people,rows]=await Promise.all([profiles(),all("work")]);
+  if(!root.isConnected)return;
+  if(!people.length){root.append(el("p","Chưa có hồ sơ. Vào Admin để tạo hồ sơ trên trình duyệt này.","meta"));return}
+  const id=people.some(p=>p.id===selected)?selected:active(people);
+  if(id)remember(id);
+  const [person,personField]=pick(people,"Hồ sơ xem bài",id);
+  person.addEventListener("change",()=>{remember(person.value);student(person.value).catch(e=>{const p=root.querySelector("[role=status]");if(p)p.textContent=e.message})});
+  root.append(personField);
+  if(!id){root.append(el("p","Chọn tên hồ sơ để xem bài của mình.","meta"));return}
+  const mine=rows.filter(x=>x.learnerId===id).sort((a,b)=>a.due-b.due);
+  const nav=controls(button("Tất cả",()=>student(id,"all"),filter==="all"),
+   ...Object.entries(titles).map(([k,t])=>button(t+" ("+mine.filter(x=>status(x)===k).length+")",()=>student(id,k),filter===k)));
+  root.append(nav);
+  const shown=mine.filter(x=>filter==="all"||status(x)===filter);
+  if(!shown.length)root.append(el("p","Không có bài nào ở mục này.","meta"));
+  shown.forEach(row=>addCard(root,row));
+ }
+ function addCard(root,row){
+  const state=status(row),n=el("article",null,"hub-item");
+  n.append(el("h3",row.title),el("p",subjectName(row.subject)+" · "+labels[row.kind]+" · Hạn "+deadlineText(row.due),"meta"),el("strong",titles[state]));
+  if(row.result?.score!=null)n.append(el("p",row.result.score+"/10"));
+  if(state!=="late")n.append(button((state==="todo"?"Làm bài · ":"Xem bài đã nộp · ")+row.title,()=>open(row.id,row.learnerId),state==="todo"));
+  root.append(n);
+ }
+ async function spotlight(root){
+  const [people,rows]=await Promise.all([profiles(),all("work")]);
+  if(!root.isConnected)return;
+  const id=active(people),now=Date.now();
+  const due=rows.filter(r=>r.learnerId===id&&status(r,now)==="todo"&&r.due<=endToday(now)).sort((a,b)=>a.due-b.due);
+  const late=rows.filter(r=>r.learnerId===id&&status(r,now)==="late").length;
+  if(!id){root.append(el("p",people.length?"Chọn hồ sơ trong mục Bài được giao.":"Chưa có hồ sơ trên máy này.","meta"));return}
+  const next=rows.filter(r=>r.learnerId===id&&status(r,now)==="todo"&&r.due>endToday(now)).sort((a,b)=>a.due-b.due)[0];
+  if(!due.length)root.append(el("p","Không có bài đến hạn hôm nay."+(next?" Sắp tới: "+next.title+" · "+deadlineText(next.due)+".":""),"meta"));
+  if(late)root.append(el("p",late+" bài quá hạn.","meta"),button("Xem bài quá hạn",()=>student(id,"late")));
+  due.slice(0,3).forEach(r=>addCard(root,r));
+  if(due.length>3)root.append(el("p","Còn "+(due.length-3)+" bài hôm nay trong danh sách đầy đủ.","meta"));
+ }
+ async function open(id,learnerId){
+  const row=await get("work",id);
+  if(!row||row.learnerId!==learnerId||learnerId!==active(await profiles()))throw Error("Hãy chọn lại đúng hồ sơ để xem bài.");
+  const item=await get("items",row.itemId);
+  if(!item)throw Error("Không tìm thấy đề trên máy này.");
+  const back=()=>student(learnerId);
+  async function submit(selected,note){
+   await update(id,live=>{
+    if(!live||live.learnerId!==learnerId)throw Error("Không tìm thấy bài của hồ sơ này.");
+    if(live.result)throw Error("Bài này đã nộp. Quay lại danh sách để xem kết quả.");
+    const at=Date.now();
+    if(at>=live.due)throw Error("Đã hết hạn nộp bài.");
+    const result={at};
+    if(item.questions.length){
+     if(!Array.isArray(selected)||selected.length!==item.questions.length||selected.some((v,i)=>!Number.isInteger(v)||v<0||v>=item.questions[i].options.length))throw Error("Cần trả lời hết các câu.");
+     result.selected=selected;
+     result.correct=item.questions.filter((q,i)=>q.answer===selected[i]).length;
+     result.total=selected.length;
+     result.score=Math.round(100*result.correct/result.total)/10;
+    }else{
+     if(!note?.trim()||note.trim().length>10000)throw Error("Nhập nội dung bài làm trước khi nộp.");
+     result.submittedNote=note.trim();
+    }
+    return {...live,result};
+   });
+   return open(id,learnerId);
+  }
+  if(!row.result&&status(row)==="late")throw Error("Đã hết hạn nộp bài.");
+  if(item.questions.length)return showQuiz(item,{row,back,submit});
+  const {root}=page(row.title);
+  root.append(controls(button("Về bài được giao",back),button("Tải PDF đề gốc",()=>download(item))));
+  root.append(el("p","Hạn nộp: "+deadlineText(row.due),"meta"));
+  if(row.result){
+   root.append(el("strong",titles[status(row)]+(row.result.score!=null?" · "+row.result.score+"/10":" · Chờ Admin chấm")),
+    el("p",row.result.submittedNote,"hub-answer"));
+  }else{
+   const answer=el("textarea");answer.rows=8;answer.maxLength=10000;
+   root.append(field("Bài làm của em",answer),button("Nộp bài được giao",()=>submit(null,answer.value),true));
+  }
+ }
+ return {admin,student,spotlight};
+}
