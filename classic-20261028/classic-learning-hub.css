@@ -1,0 +1,14 @@
+.hub{margin-bottom:16px}
+.hub .hub-controls{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:10px 0}
+.hub .hub-field{display:grid;gap:5px;min-width:0;max-width:100%;margin:8px 0}
+.hub .hub-field[hidden]{display:none}
+.hub .hub-field span{font-weight:600}
+.hub :is(input,select,textarea,button){max-width:100%}
+.hub .hub-field select{max-width:min(100%,320px)}
+.hub .hub-field select,.hub .hub-field input{width:min(100%,280px)}
+.hub .hub-field input[type=number]{width:100px}
+.hub .hub-field textarea{width:min(100%,330px)}
+.hub .hub-question,.hub .hub-item,.hub details{min-width:0;padding:12px;border:1px solid #8895b65e;border-radius:10px;margin:12px 0;overflow-wrap:anywhere}
+.hub .hub-question label{display:flex;align-items:center;gap:8px;padding:5px 0;min-height:35px}
+.hub [role=status]:not(:empty){color:inherit;font-weight:650;padding:8px;border-left:3px solid #649aff}
+@media(max-width:600px){.hub .hub-controls>.hub-field{flex-basis:100%}.hub .hub-controls>.btn{white-space:normal}}

@@ -8,7 +8,7 @@ const examples=[
  ["Ví dụ 3 · Phân số có dấu âm", "Với 15/(−35), đưa dấu âm lên tử để mẫu dương: (−15)/35. Chia cả tử và mẫu cho 5, được (−3)/7. Dấu âm vẫn còn vì chỉ có một dấu âm ban đầu."],
  ["Ví dụ 4 · Kiểm tra hai phân số bằng nhân chéo", "Xét 7/12 và 14/24. Tính 7 × 24 = 168 và 12 × 14 = 168. Hai tích bằng nhau, vậy hai phân số bằng nhau. Nếu hai tích khác nhau thì hai phân số không bằng nhau."],
 ];
-const quiz=[
+export const quiz=[
  {prompt:"Phân số nào bằng 3/5?",options:["6/10","6/5","3/10"],answer:0,note:"Nhân cả tử và mẫu của 3/5 với 2 thì được 6/10."},
  {prompt:"Rút gọn 14/49 đến tối giản được gì?",options:["7/49","2/7","1/7"],answer:1,note:"14 và 49 cùng chia hết cho 7: 14 ÷ 7 = 2 và 49 ÷ 7 = 7."},
  {prompt:"Rút gọn (−24)/36 đến tối giản được gì?",options:["2/3","(−4)/9","(−2)/3"],answer:2,note:"Chia cả tử và mẫu cho 12. Tử âm vẫn âm, mẫu vẫn dương, nên kết quả là (−2)/3."},
