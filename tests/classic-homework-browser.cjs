@@ -86,9 +86,12 @@ const {chromium}=require('playwright-core');
   await p.getByLabel('Bài làm của em').fill('Bài làm mẫu của học sinh.');await click(p,'Nộp bài được giao');
   await p.getByText('Đã nộp · Chờ Admin chấm',{exact:true}).waitFor();
   await a.goto(base+'admin-direct.html#bai-duoc-giao');
-  await a.getByLabel('Điểm /10 · Kiểm tra PDF').fill('8.5');await click(a,'Lưu điểm · Kiểm tra PDF');
+  await a.getByLabel('Chỉ hiện bài chờ chấm').check();
+  await a.getByLabel('Điểm /10 · Kiểm tra PDF').fill('8.5');
+  await a.getByLabel('Nhận xét · Kiểm tra PDF').fill('Trình bày rõ bước rút gọn.');await click(a,'Lưu điểm · Kiểm tra PDF');
   await a.getByText('Đã chấm bài.',{exact:true}).waitFor();
   await p.reload();await click(p,'Xem bài đã nộp · Kiểm tra PDF');await p.getByText('Đã chấm · 8.5/10',{exact:true}).waitFor();
+  await p.getByText('Nhận xét: Trình bày rõ bước rút gọn.',{exact:true}).waitFor();
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errs,[]);console.log('PASS: migration, profiles, today, GMT+7 deadline, concurrent attempts, PDF submission and marking, phone layout.');
  }finally{await browser.close()}

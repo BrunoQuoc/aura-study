@@ -1,3 +1,4 @@
+import {examSuggestions} from "./classic-exam-suggestions.js?v=1";
 import {pageHeader} from "./classic-page-theme.js?v=1";
 import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
 import outline from "./classic-grade6-outline.js?v=2";
@@ -8,7 +9,7 @@ import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=15";
 
 import {showAssignmentWeek} from "./classic-student-dashboard.js?v=2";
 import {timetableEditor} from "./classic-timetable.js";
-import {makeHomework,deadlineText} from "./classic-homework.js?v=7";
+import {makeHomework,deadlineText} from "./classic-homework.js?v=8";
 
 const subjects6=[{id:"toan",title:"Toán"},...subjects];
 const subjectName=id=>subjects6.find(s=>s.id===id)?.title??"Môn khác";
@@ -360,7 +361,8 @@ function setup(){
     const ol=el("ol");
     for(const q of row.questions){
      const li=el("li",q.prompt+" · Đáp án: "+alphabet[q.answer]+" ("+q.options[q.answer]+")");
-     if(kind==="auto")li.append(el("p",q.options.map((o,i)=>alphabet[i]+". "+o).join(" · "),"meta"));
+     if(kind==="auto"||!q.options.every((o,i)=>o===alphabet[i]))li.append(el("p",q.options.map((o,i)=>alphabet[i]+". "+o).join(" · "),"meta"));
+     if(q.note)li.append(el("p",q.note,"meta"));
      ol.append(li);
     }check.append(ol);details.append(check);
    }
@@ -466,20 +468,24 @@ function setup(){
   };
   const key=el("textarea");key.rows=2;key.maxLength=240;key.placeholder="A C B D";
   const keyLabel=field("Đáp án trắc nghiệm theo thứ tự (không bắt buộc)",key);
+  const selectedFile=()=>older.find(r=>r.id===reuse.value)?.pdf??file.files?.[0];
+  const assistant=examSuggestions({el,button,field,controls,key,selection:p.selection,source:selectedFile});
+  p.inputs.forEach(input=>input.addEventListener("change",()=>assistant.reset()));
+  file.addEventListener("change",()=>assistant.reset(true));reuse.addEventListener("change",()=>assistant.reset(true));
   const desc=el("p","","meta");
-  function explain(){keyLabel.hidden=kind.value==="lesson";desc.textContent=kind.value==="lesson"
+  function explain(){assistant.box.hidden=keyLabel.hidden=kind.value==="lesson";assistant.reset();desc.textContent=kind.value==="lesson"
    ?"Bài giảng được lưu và tải về dưới dạng PDF."
    :"Có đáp án: học sinh xem PDF, chọn A/B/C/D trên web để chấm điểm. Không có đáp án: chỉ tải PDF, không chấm."}
   kind.onchange=explain;explain();
   root.append(el("h3","Thêm đề thi, bài kiểm tra hoặc bài giảng PDF"),
    el("p","Chọn môn, chương và một bài cụ thể để PDF hiện trong đúng bài SGK, ở bất kỳ môn nào đang có.","meta"),controls(field("Loại tài liệu",kind),field("Tên tài liệu",title)),
-   p.container,field("Tệp PDF bên ngoài (tối đa 15 MiB)",file),reuseLabel,desc,keyLabel,
+   p.container,field("Tệp PDF bên ngoài (tối đa 15 MiB)",file),reuseLabel,desc,assistant.box,keyLabel,
    button("Lưu PDF làm bản nháp",async()=>{
     const previous=older.find(r=>r.id===reuse.value);
     const f=previous?.pdf??file.files?.[0];
     if(!f||f.size<5||f.size>15*1024*1024||(!previous&&!f.name.toLowerCase().endsWith(".pdf"))||await f.slice(0,5).text()!=="%PDF-")
      throw Error("Chọn tệp PDF hợp lệ, tối đa 15 MiB.");
-    const questions=kind.value==="lesson"?[]:keyQuestions(key.value);
+    const questions=kind.value==="lesson"?[]:assistant.approved()??keyQuestions(key.value);
     const {subject,scope,ref}=p.selection();
     await add("items",{id:crypto.randomUUID(),at:Date.now(),kind:kind.value,subject,scope,lessonRef:ref,title:title.value.trim()||previous?.title||f.name||"Tài liệu PDF",
      questions,pdf:new Blob([f],{type:"application/pdf"}),fileName:f.name||"tai-lieu.pdf",published:false});
@@ -676,9 +682,10 @@ function setup(){
   }
   const fields=row.questions.map((q,i)=>{
    const box=el("fieldset",null,"hub-question");box.append(el("legend",(row.kind==="auto"?(i+1)+". ":"")+q.prompt));
+   const labelChoices=row.kind==="auto"||!q.options.every((value,j)=>value===alphabet[j]);
    const radios=q.options.map((choice,j)=>{
     const input=el("input");input.type="radio";input.name="q"+i;input.value=String(j);
-    const label=el("label");label.append(input,document.createTextNode(" "+(row.kind==="auto"?alphabet[j]+". ":"")+choice));box.append(label);return input;
+    const label=el("label");label.append(input,document.createTextNode(" "+(labelChoices?alphabet[j]+". ":"")+choice));box.append(label);return input;
    });
    root.append(box);return radios;
   });

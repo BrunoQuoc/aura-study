@@ -1,0 +1,60 @@
+import {suggestGrade6} from "./classic-grade6-solver.js?v=1";
+const alphabet="ABCD";
+export function examSuggestions({el,button,field,controls,key,selection,source}){
+ const box=el("details",null,"exam-suggestions"),summary=el("summary","Gợi ý giải theo chương trình lớp 6");
+ const text=el("textarea");text.rows=5;text.maxLength=40000;text.placeholder="Câu 1. Tính 3/4 + 1/2\nA. 1   B. 5/4   C. 7/4   D. 1/4";
+ const status=el("p",null,"meta");status.setAttribute("role","status");
+ const list=el("div",null,"exam-suggestion-list");
+ let stored=null,revision=0;
+ function clear(){
+  revision++;
+  if(stored&&key.value===stored.letters)key.value="";
+  stored=null;list.replaceChildren();status.textContent="";
+ }
+ function render(){
+  if(stored&&key.value===stored.letters)key.value="";
+  stored=null;list.replaceChildren();
+  const {subject,pool}=selection(),out=suggestGrade6(text.value,{subject,pool});
+  if(!out.rows.length){status.textContent=out.issue||"Chưa đọc được câu trắc nghiệm. Giữ số câu và mỗi lựa chọn A/B/C/D.";return;}
+  const pickers=[];
+  for(const row of out.rows){
+   const card=el("article",null,"hub-item"),choice=el("select"),blank=el("option","Chưa xác định");blank.value="";choice.append(blank);
+   row.options.forEach((option,i)=>{const o=el("option",alphabet[i]+". "+option);o.value=String(i);choice.append(o)});
+   choice.value=row.answer==null?"":String(row.answer);
+   card.append(el("h4","Câu "+row.number+" · "+row.prompt),el("p",row.reason||"Chưa đủ căn cứ. Anh đối chiếu đề trước khi chọn đáp án.","meta"),field("Đáp án câu "+row.number,choice));
+   pickers.push([row,choice]);list.append(card);
+  }
+  const count=out.rows.filter(r=>r.answer!=null).length;
+  status.textContent=count+"/"+out.rows.length+" câu có gợi ý. "+(out.issue||"Đọc lại cùng đề gốc trước khi dùng đáp án.");
+  if(!out.complete)return;
+  const apply=button("Dùng bộ đáp án đã kiểm tra",()=>{
+   if(pickers.some(([,pick])=>pick.value==="")){status.textContent="Còn câu chưa có đáp án. Điền đủ hoặc giữ đề ở chế độ chấm tay.";return;}
+   const questions=pickers.map(([r,p])=>{
+    const answer=Number(p.value);
+    return {prompt:"Câu "+r.number+" · "+r.prompt,options:r.options,answer,note:r.answer===answer&&r.reason?r.reason:"Đáp án do Quản trị xác nhận."};
+   });
+   const letters=questions.map(r=>alphabet[r.answer]).join(" ");
+   key.value=letters;stored={letters,questions,source:source()};status.textContent="Đã điền bộ đáp án vào bản nháp. Chưa hiện cho học sinh.";
+  },true);
+  for(const [,pick] of pickers)pick.addEventListener("change",()=>{
+   if(stored&&key.value===stored.letters)key.value="";stored=null;status.textContent="Đã sửa lựa chọn. Bấm dùng lại nếu các đáp án đã đúng.";
+  });
+  list.append(apply);
+ }
+ const read=button("Đọc PDF và gợi ý đáp án",async()=>{
+  const file=source();if(!file){status.textContent="Chọn tệp PDF trước, hoặc dán câu hỏi ở dưới.";return;}
+  clear();const token=revision;status.textContent="Đang đọc phần chữ của PDF trên trình duyệt…";
+  try{
+   const {readExamPdf}=await import("./classic-pdf-text.js?v=1");
+   const result=await readExamPdf(file);
+   if(!box.isConnected||token!==revision)return;
+   text.value=result;render();
+  }catch(error){if(box.isConnected&&token===revision)status.textContent=error.message;}
+ },true);
+ text.addEventListener("input",clear);
+ key.addEventListener("input",()=>{stored=null});
+ box.append(summary,el("p","AURA gợi ý từ ngân hàng câu hỏi và một số dạng Toán 6. PDF được đọc ngay trên trình duyệt, không gửi đi. Kiểm tra lại trước khi giao đề. Câu chưa chắc để trống.","meta"),
+  controls(read),field("Văn bản câu hỏi để đối chiếu",text),controls(button("Gợi ý từ phần chữ",render)),status,list);
+ return {box,reset(clearText=false){clear();if(clearText)text.value="";},
+  approved(){return stored&&stored.source===source()&&stored.letters===key.value?stored.questions:null;}};
+}

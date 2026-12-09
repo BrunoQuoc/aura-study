@@ -52,13 +52,21 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
  async function admin(notice="",itemId=""){
   window.setActive?.("assignments");
   const {root}=page("Giao bài có hạn nộp",notice);
-  root.append(controls(button("Xếp thời khóa biểu",openTimetable)));
+  const go=(id)=>{const target=root.querySelector("#"+id);target?.scrollIntoView({block:"start"});target?.focus({preventScroll:true});};
+  const heading=(text,id)=>{const title=el("h3",text);title.id=id;title.tabIndex=-1;title.style.scrollMarginTop="80px";return title;};
+  root.append(controls(button("Tạo hồ sơ học sinh",()=>go("hw-profile")),button("Đến mục giao bài",()=>go("hw-assign")),button("Đến mục chấm điểm",()=>go("hw-grade")),button("Xếp thời khóa biểu",openTimetable)));
   const [items,people,rows]=await Promise.all([all("items"),profiles(),all("work")]);
   if(!root.isConnected)return;
   const exams=items.filter(x=>x.kind!=="lesson"&&x.published).sort((a,b)=>b.at-a.at);
   root.append(el("p","Chọn đề đã hiện cho học sinh, chọn hồ sơ, rồi đặt hạn theo giờ Việt Nam. Chỉ lưu trên trình duyệt này.","meta"));
-  root.append(el("h3","Hồ sơ học sinh"));
+  root.append(heading("Hồ sơ học sinh","hw-profile"));
   create(root);
+  if(people.length){
+   const roster=el("details"),names=el("ul");
+   for(const person of people)names.append(el("li",person.name));
+   roster.append(el("summary",people.length+" hồ sơ trên máy này"),names);root.append(roster);
+  }
+  root.append(heading("Giao đề từ kho","hw-assign"));
   if(!exams.length)root.append(el("p","Chưa có đề đã hiện để giao. Anh có thể tạo đề hoặc nhập đề PDF trong Kho đề.","meta"));
   else if(!people.length)root.append(el("p","Tạo một hồ sơ trước khi giao bài.","meta"));
   else {
@@ -73,7 +81,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
      :"Đề chưa gắn bài SGK. Nút Bắt đầu học sẽ mở mục lục môn "+subjectName(item?.subject)+".";
    };
    describe();exam.addEventListener("change",describe);
-   root.append(el("h3","Giao đề từ kho"),controls(field("Đề cần giao",exam),personField,field("Hạn nộp (giờ Việt Nam)",due)),destination,
+   root.append(controls(field("Đề cần giao",exam),personField,field("Hạn nộp (giờ Việt Nam)",due)),destination,
     button("Giao đề",async()=>{
      const p=people.find(x=>x.id===person.value);
      if(!p)throw Error("Chọn học sinh nhận đề.");
@@ -85,29 +93,40 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
      return admin("Đã giao đề cho "+p.name+".");
     },true));
   }
-  root.append(el("h3","Theo dõi bài đã giao"));summary(root,rows);
+  root.append(heading("Theo dõi bài đã giao","hw-grade"));summary(root,rows);
+  const toGrade=el("input");toGrade.type="checkbox";
+  const filtered=el("p","Không có bài chờ chấm.","meta");filtered.hidden=true;
+  if(rows.length)root.append(field("Chỉ hiện bài chờ chấm",toGrade),filtered);
+  const cards=[];
+  toGrade.onchange=()=>{
+   let shown=0;
+   for(const [node,pending] of cards){node.hidden=toGrade.checked&&!pending;if(!node.hidden)shown++}
+   filtered.hidden=!toGrade.checked||shown>0;
+  };
   if(!rows.length)root.append(el("p","Chưa có bài được giao.","meta"));
   for(const row of rows.sort((a,b)=>b.at-a.at)){
    const n=el("article",null,"hub-item");
    n.append(el("h4",row.title),el("p",(people.find(p=>p.id===row.learnerId)?.name??"Hồ sơ trên máy")+" · "+subjectName(row.subject)+" · Hạn "+deadlineText(row.due),"meta"),el("strong",titles[status(row)]));
    if(row.result?.score!=null)n.append(el("p",row.result.score+"/10"+(row.result.total?" · "+row.result.correct+"/"+row.result.total+" câu đúng":"")));
+   if(row.result?.feedback)n.append(el("p","Nhận xét: "+row.result.feedback,"meta"));
    if(row.result?.submittedNote!=null){
     const answer=el("details");const note=el("p",row.result.submittedNote,"hub-answer");
     answer.append(el("summary","Xem bài nộp"),note);n.append(answer);
     if(row.result.score==null){
      const score=el("input");score.type="number";score.min="0";score.max="10";score.step="0.1";
-     n.append(controls(field("Điểm /10 · "+row.title,score),button("Lưu điểm · "+row.title,async()=>{
+     const feedback=el("textarea");feedback.maxLength=500;feedback.rows=2;
+     n.append(controls(field("Điểm /10 · "+row.title,score),field("Nhận xét · "+row.title,feedback),button("Lưu điểm · "+row.title,async()=>{
       const value=Number(score.value);
       if(score.value===""||!Number.isFinite(value)||value<0||value>10)throw Error("Nhập điểm từ 0 đến 10.");
       await update(row.id,live=>{
        if(!live?.result||live.result.score!=null)throw Error("Bài này đã được chấm hoặc chưa nộp.");
-       return {...live,result:{...live.result,score:Math.round(value*10)/10}};
+       return {...live,result:{...live.result,score:Math.round(value*10)/10,feedback:feedback.value.trim().slice(0,500)}};
       });
       return admin("Đã chấm bài.");
      })));
     }
    }
-   root.append(n);
+   cards.push([n,!!row.result&&row.result.score==null]);root.append(n);
   }
  }
  async function student(selected="",filter="all",subject=""){
@@ -157,6 +176,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   n.dataset.workState=state;
   n.append(el("h3",row.title),el("p",subjectName(row.subject)+" · "+labels[row.kind]+" · Hạn "+deadlineText(row.due),"meta"),el("strong",titles[state],"aura-work-state"));
   if(row.result?.score!=null)n.append(el("p",row.result.score+"/10"));
+  if(row.result?.feedback)n.append(el("p","Nhận xét: "+row.result.feedback,"meta"));
   if(!inLesson&&(row.ref||state==="todo"))n.append(button("Mở bài học · "+subjectName(row.subject),()=>study(row)));
   if(state!=="late")n.append(button((state==="todo"?"Làm bài · ":"Xem bài đã nộp · ")+row.title,()=>open(row.id,row.learnerId),state==="todo"));
   root.append(n);
@@ -230,6 +250,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   if(row.result){
    root.append(el("strong",titles[status(row)]+(row.result.score!=null?" · "+row.result.score+"/10":" · Chờ Admin chấm")),
     el("p",row.result.submittedNote,"hub-answer"));
+   if(row.result.feedback)root.append(el("p","Nhận xét: "+row.result.feedback,"meta"));
   }else{
    const answer=el("textarea");answer.rows=8;answer.maxLength=10000;
    root.append(field("Bài làm của em",answer),button("Nộp bài được giao",()=>submit(null,answer.value),true));
