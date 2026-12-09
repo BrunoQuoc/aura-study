@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Sao lưu AURA Study Classic</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fc;color:#152a49;font:16px/1.55 system-ui,sans-serif}main{width:min(100% - 28px,820px);margin:24px auto 48px}header,section{padding:clamp(16px,4vw,30px);border-radius:18px;margin:13px 0}header{background:radial-gradient(ellipse at top right,#4164a0,#142645 83%);color:#fff}h1,h2,p{margin:0 0 10px}header p{color:#e6efff}section{background:#fff;border:1px solid #dbe5f2}a{color:#244779;text-underline-offset:4px}button,input{font:inherit}button{border:0;background:#234776;color:#fff;border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}label{display:block;font-weight:700}input{display:block;margin:10px 0;max-width:100%}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #345bba;outline-offset:3px}#status:not(:empty){margin-top:15px;padding:10px;border-left:3px solid #345bba;background:#eaf2ff}small{display:block;color:#4f607a}
+</style>
+</head>
+<body><main>
+<a href="./admin-direct.html">← Về Quản trị</a>
+<header><p>AURA STUDY / QUẢN TRỊ</p><h1>Sao lưu và khôi phục cục bộ</h1><p>Không gửi dữ liệu lên mạng. Dùng cùng địa chỉ web và hồ sơ trình duyệt đang giữ dữ liệu để xuất bản sao.</p></header>
+<section><h2>1. Xuất bản sao</h2><p>Bao gồm PDF và ảnh đã lưu, bản nháp, hồ sơ, bài giao, điểm, thời khóa biểu và Học tiếp. Điểm của bản cũ dùng công cụ sao lưu cũ riêng.</p><p>Đóng các tab AURA khác trước khi xuất. Tệp không mã hóa, chỉ cất ở nơi riêng tư.</p><button id="export">Tải bản sao lưu</button></section>
+<section><h2>2. Khôi phục vào trình duyệt sạch</h2><p>Không ghi đè dữ liệu hiện có. Mở trang này trong một hồ sơ trình duyệt mới và chỉ để một tab AURA mở. Chỉ chọn tệp do chính anh xuất từ AURA.</p>
+<label for="file">Tệp sao lưu AURA (.json)</label><input type="file" id="file" accept=".json,application/json">
+<p id="preview" aria-live="polite"></p><button id="restore" disabled>Khôi phục vào trình duyệt này</button><small>Chọn tệp chỉ để kiểm tra, chưa khôi phục.</small><p id="status" role="status"></p></section>
+<script type="module">
+import {exportBackup,inspectBackup,restoreBackup} from "./classic-local-backup.js?v=1";
+const el=id=>document.getElementById(id), save=el("export"), restore=el("restore"), file=el("file"), info=el("status"), preview=el("preview");
+let ready=null,busy=false;
+async function run(job){
+ if(busy)return;busy=true;save.disabled=restore.disabled=file.disabled=true;info.textContent="Đang xử lý…";
+ try{await job()}catch(e){info.textContent=e.message||"Không hoàn thành được yêu cầu."}
+ finally{busy=false;save.disabled=file.disabled=false;restore.disabled=!ready}
+}
+save.onclick=()=>run(async()=>{
+ const backup=await exportBackup(),url=URL.createObjectURL(backup),a=document.createElement("a");a.href=url;
+ a.download="AURA-Study-Classic-"+new Date().toISOString().slice(0,10)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ info.textContent="Đã tạo tệp sao lưu. Giữ tệp ở nơi riêng tư.";
+});
+file.onchange=()=>run(async()=>{
+ ready=null;preview.textContent="";
+ if(!file.files[0]){info.textContent="";return}
+ const p=await inspectBackup(file.files[0]);
+ preview.textContent="Tệp hợp lệ: "+p.records+" bản ghi và "+Object.keys(p.local).length+" mục tùy chọn, lịch hoặc Học tiếp.";
+ ready=file.files[0];info.textContent="Chưa ghi dữ liệu. Bấm Khôi phục để tiếp tục.";
+});
+restore.onclick=()=>run(async()=>{
+ const count=await restoreBackup(ready);file.value="";ready=null;preview.textContent="";
+ info.textContent="Đã khôi phục "+count+" bản ghi. Mở lại Quản trị hoặc Học sinh để kiểm tra.";
+});
+</script>
+</main></body></html>

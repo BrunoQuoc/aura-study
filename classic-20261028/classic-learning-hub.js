@@ -1,9 +1,10 @@
 import {pageHeader} from "./classic-page-theme.js?v=1";
 import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
-import outline from "./classic-grade6-outline.js";
+import outline from "./classic-grade6-outline.js?v=2";
+import {reviewLessons} from "./classic-grade6-reviews.js?v=1";
 import {books,chapters,numbers,byNumber} from "./classic-math6-curriculum.js";
 
-import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=14";
+import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=15";
 
 import {showAssignmentWeek} from "./classic-student-dashboard.js?v=2";
 import {timetableEditor} from "./classic-timetable.js";
@@ -16,12 +17,19 @@ const bookCatalog=subjects6.flatMap(s=>{
  const urls=s.id==="toan"?books:[...new Set(outline[s.id].map(g=>reader+g.slug))];
  return urls.map((url,i)=>({subject:s.id,url,title:s.title+" 6"+(urls.length>1?" · Tập "+(i+1):"")}));
 });
+const supplementaryBooks=[
+ ["Mĩ thuật 6","https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/shs-mi-thuat.4492301600"],
+ ["Giáo dục thể chất 6","https://taphuan.olm.vn/tap-huan/doc-sach/sgk-giao-duc-the-chat-6.4699941149"],
+ ["Âm nhạc 6","https://taphuan.olm.vn/tap-huan/doc-sach/sgk-am-nhac-6.4699901728"],
+ ["Hoạt động trải nghiệm, hướng nghiệp 6","https://taphuan.olm.vn/tap-huan/doc-sach/sgk-hoat-dong-trai-nghiem-huong-nghiep-6.4699925658"],
+];
+const publisherCommunique="https://nxbgd.vn/bai-viet/nha-xuat-ban-giao-duc-viet-nam-thong-bao-ve-viec-su-dung-sach-giao-khoa-nam-hoc-2026-2027";
 const libraryTabs={books:"Sách giáo khoa",materials:"Tài liệu ôn tập",exams:"Đề luyện"};
 const searchKey=s=>String(s??"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/đ/g,"d").trim();
-const byUnit=new Map(content.map(l=>[l.subject+":"+l.number,l]));
+const byUnit=new Map([...content,...reviewLessons].map(l=>[l.subject+":"+l.number,l]));
 const units=id=>id==="toan"
  ?chapters.map(c=>({title:"Chương "+c.roman+" · "+c.title,items:numbers(c).map(n=>{const l=byNumber(n);return {number:"Bài "+n,title:n===23?"Mở rộng phân số. Phân số bằng nhau":l?.title??"",questions:(n===23?fractionQuiz:l?.quiz??[]).map(q=>({...q,study:"#toan6-bai-"+n}))}})}))
- :(outline[id]??[]).map(g=>({title:g.title,items:g.entries.filter(e=>/(?:Bài |Unit )\d+/.test(e.number)).map(e=>{
+ :(outline[id]??[]).map(g=>({title:g.title,items:g.entries.filter(e=>byUnit.has(id+":"+e.number)).map(e=>{
    const l=byUnit.get(id+":"+e.number);
    return {number:e.number,title:l?.title??"",questions:(l?.quiz??[]).map(q=>({...q,study:pathFor(lessonRef(id,e.number))}))};
  })}));
@@ -220,7 +228,8 @@ function setup(){
     step("1","Chuẩn bị học liệu","Thêm PDF, tạo đề từ ngân hàng và gắn vào bài SGK.","Mở Thư viện",()=>openLibrary("books")),
     step("2","Soạn bài giảng","Dùng tài liệu đã lưu để viết hoặc sửa bài và chọn lúc hiện cho học sinh.","Mở Soạn bài",()=>window.AURA_ADMIN_WORKSPACE.compose()),
     step("3","Giao bài và xem điểm","Tạo hồ sơ, giao đề đã phát hành, đặt hạn nộp và chấm bài.","Mở Hồ sơ & giao bài",()=>window.AURA_ADMIN_WORKSPACE.assign()));
-   entry.append(steps,controls(button("Xếp thời khóa biểu",openTimetable)));
+   const backupLink=el("a","Sao lưu và khôi phục","btn soft");backupLink.href="./local-backup.html";
+   entry.append(steps,controls(button("Xếp thời khóa biểu",openTimetable),backupLink));
    const legacy=app.querySelector("#classic-assignment-entry button");
    const tools=el("details",null,"study-more");
    tools.append(el("summary","Công cụ cũ và hướng dẫn"),controls(
@@ -515,7 +524,27 @@ function setup(){
      grid.append(article);
     }
     group.append(grid);
-    if(!grid.childElementCount)group.append(el("p","Không tìm thấy sách phù hợp.","meta"));
+    const extra=!subject.value?supplementaryBooks.filter(([name])=>searchKey(name).includes(searchKey(query.value))):[];
+    if(extra.length){
+     const shelf=renderHeading("Môn bổ sung · Nguồn NXB");
+     shelf.append(el("p","Đây là nguồn chính thức để tham khảo. Các môn này chưa có bài giảng AURA.","meta"));
+     const books=el("div",null,"library-grid");
+     for(const [name,url] of extra){
+      const card=el("article",null,"hub-item"),link=el("a","Mở nguồn NXB · "+name);
+      link.href=url;link.target="_blank";link.rel="noopener noreferrer";
+      card.append(el("h4",name),link);books.append(card);
+     }
+     shelf.append(books);
+    }
+    if(!grid.childElementCount&&!extra.length)group.append(el("p","Không tìm thấy sách phù hợp.","meta"));
+    if((!subject.value||subject.value==="lsdl")&&!query.value.trim()){
+     const update=el("aside",null,"hub-item"),link=el("a","Xem thông báo SGK 2026–2027 của NXB");
+     link.href=publisherCommunique;link.target="_blank";link.rel="noopener noreferrer";
+     const reader=el("a","Xem Lịch sử và Địa lí 6 trên cổng tập huấn NXB");
+     reader.href="https://taphuan.olm.vn/tap-huan/doc-sach/sgk-lich-su-va-dia-li-6.4830326427";reader.target="_blank";reader.rel="noopener noreferrer";
+     update.append(el("h4","Đối chiếu ấn bản mới"),el("p","NXB có thông báo chỉnh lý Lịch sử và Địa lí 6. AURA chưa xác nhận các số trang hiện tại khớp bản đọc trên cổng tập huấn.","meta"),controls(link,reader));
+     group.append(update);
+    }
     return;
    }
    if(pending){shelf.append(el("p","Đang tải tài liệu trên trình duyệt này…","meta"));return}

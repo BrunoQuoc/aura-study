@@ -1,7 +1,8 @@
 import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
-import outline from "./classic-grade6-outline.js";
+import outline from "./classic-grade6-outline.js?v=2";
+import {reviewLessons} from "./classic-grade6-reviews.js?v=1";
 const teacherBook="https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/";
-const authored=new Map(content.map(lesson=>[lesson.subject+":"+lesson.number,lesson]));
+const authored=new Map([...content,...reviewLessons].map(lesson=>[lesson.subject+":"+lesson.number,lesson]));
 const notes={
  khtn:"||||Độ dài|Khối lượng|Thời gian|Nhiệt độ|Sự đa dạng của chất|Chuyển thể|Oxygen và không khí|Vật liệu|Nguyên liệu|Nhiên liệu|Lương thực và thực phẩm|Hỗn hợp|Tách chất|Tế bào|Thành phần của tế bào|Tế bào lớn lên và sinh sản|Thực hành về tế bào|Cơ thể sinh vật|Cơ thể đa bào|Thực hành về cơ thể|Phân loại sinh vật|Khóa lưỡng phân|Vi khuẩn|Thực hành theo SGK về vi khuẩn|Virus|Nguyên sinh vật|Thực hành quan sát nguyên sinh vật|Nấm|Thực hành nhận biết nấm|Thực vật|Thực hành phân nhóm thực vật|Động vật|Thực hành nhận biết động vật|Đa dạng sinh học|Quan sát sinh vật ngoài lớp|Khái niệm lực|Biểu diễn lực|Lò xo biến dạng|Trọng lượng và hấp dẫn|Ma sát|Lực cản của nước|Sự truyền năng lượng|Các dạng năng lượng|Năng lượng chuyển hóa|Năng lượng hao phí|Nguồn tái tạo|Tiết kiệm năng lượng|Mặt Trời và thiên thể|Mặt Trăng|Hệ Mặt Trời|Ngân Hà",
  su:"||Thời gian lịch sử|Nguồn gốc loài người|Thời nguyên thủy|Xã hội phân hóa|Ai Cập và Lưỡng Hà|Ấn Độ cổ đại|Trung Quốc thời cổ|Hy Lạp và La Mã|Quốc gia sơ kì ở Đông Nam Á|Vương quốc Đông Nam Á|Giao lưu văn hóa Đông Nam Á|Văn Lang và Âu Lạc|Thời Bắc thuộc|Khởi nghĩa giành độc lập|Giữ bản sắc văn hóa|Bước ngoặt đầu thế kỉ X|Chăm-pa|Phù Nam",
@@ -87,6 +88,7 @@ export function createOtherSubjects({node,button,openPage,runQuiz,previous,curri
   window.AURA_LESSON_RESOURCES?.mount(root,subject.id+"|"+ref.number);
  }
  function openRef(id,number){
+  if(id==="cong"&&number==="Ôn tập 1")number="Ôn tập · Chương I";
   const subject=subjects.find(s=>s.id===id),groups=outline[id];
   if(!subject||!groups)return;
   const i=groups.findIndex(g=>g.entries.some(r=>r.number===number));
