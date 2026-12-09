@@ -22,6 +22,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   assert.equal(await label(),'Chọn môn học');
   assert.equal(await p.getByText('Bắt đầu học Toán',{exact:true}).count(),0);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.equal(await p.locator('.mobilebar').evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length),6);
   await start.click();await p.getByRole('heading',{name:'Bài học lớp 6 theo môn'}).waitFor();
   await a.goto(base+'admin-direct.html#de-va-hoc-lieu');
   async function make(title,subject,number){
@@ -52,8 +53,14 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await give('Học sinh B','Luyện Tiếng Anh cả chủ đề','2026-12-09T11:00');
   await p.goto(base+'student-direct.html');
   await p.getByText(/Chọn hồ sơ trong mục Bài được giao/).waitFor();assert.equal(await label(),'Chọn môn học');
+  await p.getByRole('heading',{name:'Hôm nay mình học gì?',exact:true}).waitFor();
+  assert.equal(await p.locator('.aura-course-tile').count(),8);
+  assert.deepEqual(await p.locator('.aura-home-metric strong').allTextContents(),['—','—','—']);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   async function choose(name){await work().click();await p.getByLabel('Hồ sơ xem bài').selectOption({label:name});await p.getByRole('heading',{name:'Luyện Tiếng Anh cả chủ đề'}).waitFor();await click(p,'Về trang chủ')}
   await choose('Học sinh A');
+  await p.locator('.aura-home-metric strong').first().filter({hasText:'2'}).waitFor();
+  assert.deepEqual(await p.locator('.aura-home-metric strong').allTextContents(),['2','0','—']);
   const week=p.locator('.study-week');
   await week.getByRole('heading',{name:'Lịch tuần',exact:true}).waitFor();
   await week.getByRole('heading',{name:'Thứ Tư · 09/12 · Hôm nay'}).waitFor();
@@ -101,6 +108,13 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await desktop.setViewportSize({width:1400,height:900});
   await desktop.clock.setFixedTime(new Date('2026-12-09T03:00:00Z'));
   await desktop.goto(base+'student-direct.html');
+  const shots=process.env.AURA_QA_SNAPSHOTS;
+  if(shots){
+   await desktop.locator('.aura-home-metric strong').first().filter({hasText:'1'}).waitFor();
+   await desktop.screenshot({path:shots+'/desktop.png',fullPage:true});
+   await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+   await p.screenshot({path:shots+'/mobile.png',fullPage:true});
+  }
   await desktop.getByRole('button',{name:'Bắt đầu học Tiếng Anh',exact:true}).click();
   await desktop.getByRole('heading',{name:'Tiếng Anh 6',exact:true}).waitFor();
   await desktop.locator('aside').getByRole('button',{name:/Luyện đề/}).click();

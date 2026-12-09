@@ -7,3 +7,7 @@ AURA Study Classic giữ bản sắc và nội dung hiện có, dùng bố cục
 
 - **Học sinh:** Tổng quan chỉ giữ bài cần làm, bài đang học, lịch hạn nộp. Bài học để đọc và luyện nhanh theo SGK; Thư viện tìm sách và tài liệu; Đề luyện ở Thư viện dẫn sang đúng màn Luyện đề. Bài được giao và Kết quả tách riêng.
 - **Quản trị:** Thư viện vào kho đã lưu trước, mở thêm PDF hoặc tạo đề khi cần; Soạn bài để biên tập; Hồ sơ & giao bài để tạo học sinh, giao đề và chấm. Nút Mở Học sinh dùng để xem chế độ riêng trong tab khác. Các công cụ, điểm và sao lưu từ bản cũ vẫn có trong nhóm riêng, không phải bản sao lưu PDF.
+
+## Thiết kế Tổng quan Học sinh
+
+Phong cách xanh navy, ưu tiên bài đang học, việc cần làm và nút vào thẳng 8 môn. Ba thẻ tổng hợp chỉ dùng bài thật của hồ sơ đang chọn: số bài còn hạn chưa làm, số bài đã nộp, điểm trung bình các bài được chấm. Không đặt lại dữ liệu, không dựng phần trăm tiến độ giả. Hôm nay và Lịch tuần dùng đúng dữ liệu giao bài hiện có.

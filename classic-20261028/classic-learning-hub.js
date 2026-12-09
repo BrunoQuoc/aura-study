@@ -155,7 +155,7 @@ function setup(){
    if(seq===visitSequence)localStorage.setItem(resumeKey(id),ref);
   }catch{}
  }
- async function mountResume(root){
+ async function mountResume(root,empty){
   try{
    const id=await hw.currentProfile();
    await lastVisit;
@@ -171,7 +171,7 @@ function setup(){
     if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
     e.preventDefault();showLesson(ref);
    });
-   root.append(info,link);root.hidden=false;
+   root.append(info,link);root.hidden=false;empty.hidden=true;
   }catch{}
  }
  let lastVisit=Promise.resolve();
@@ -201,41 +201,64 @@ function setup(){
     button("Hướng dẫn",()=>window.guide()),button("Sao lưu điểm bản cũ",()=>window.backup()),button("Khôi phục điểm bản cũ",()=>window.restoreBackup())));
    entry.append(tools);app.replaceChildren(entry);return;
   }
-  const hero=app.querySelector(".hero"),old=hero?.querySelector(".btn");
+  entry.className="hub aura-overview";
+  const oldFraction=app.querySelector("#classic-assignment-entry button");
   let next;
+  const banner=el("header",null,"aura-home-banner");
+  const intro=el("div",null,"aura-home-intro");
   const start=button("Chọn môn học",()=>next?study(next):openCatalog());
   start.className="btn white";start.dataset.studyStart="";start.disabled=true;
-  const hint=el("div","Chọn môn, học từng bài và luyện ngay theo chủ đề.","study-start-hint");
-  const overview=hero?.querySelector(".herocard"),counts=el("strong","—");
-  if(overview)overview.replaceChildren(el("small","Bài chưa làm"),counts,el("small","Theo hồ sơ đang chọn"));
-  if(old){old.replaceWith(start);start.parentNode.append(hint)}
-  else entry.append(start,hint);
-  const previousTools=app.querySelector(".classic-tools");
-  const oldFraction=previousTools?.querySelector("#classic-assignment-entry button");
-  previousTools?.remove();
-  app.querySelector(":scope > .sectionhead")?.remove();app.querySelector(":scope > .subjects")?.remove();
+  const extra=button("Xem tất cả môn",openCatalog);extra.hidden=true;
+  const hint=el("p","Chọn môn, mở bài và luyện ngay sau khi học.","study-start-hint");
+  intro.append(el("p","AURA STUDY  /  LỚP 6","aura-home-eyebrow"),el("h1","Hôm nay mình học gì?"),
+   hint,controls(start,extra));
+  const aside=el("div",null,"aura-home-recent");
+  const empty=el("div",null,"aura-home-no-recent");
+  empty.append(el("h2","Học tiếp"),el("p","Bài em vừa mở sẽ hiện ở đây để lần sau quay lại nhanh."));
   const resume=el("section",null,"study-resume");resume.hidden=true;resume.setAttribute("aria-label","Học tiếp");
-  const today=el("div",null,"hub-today");today.append(el("h3","Cần làm hôm nay"));
+  aside.append(empty,resume);banner.append(intro,aside);
+  function metric(title,note){
+   const box=el("article",null,"aura-home-metric"),value=el("strong","—");
+   box.append(el("h2",title),value,el("p",note,"meta"));return {box,value};
+  }
+  const pending=metric("Chưa làm","Bài được giao còn hạn");
+  const handed=metric("Đã nộp","Gồm cả bài đã chấm");
+  const average=metric("Điểm trung bình","Chỉ tính bài đã chấm");
+  const metrics=el("section",null,"aura-home-metrics");metrics.setAttribute("aria-label","Tóm tắt bài được giao");
+  metrics.append(pending.box,handed.box,average.box);
+  const today=el("section",null,"hub-today");today.append(el("h3","Cần làm hôm nay"));
   const week=el("section",null,"study-week");
   const grid=el("div",null,"study-overview-grid");
   grid.append(today,week);
-  entry.append(el("h2","Hôm nay em học gì?"),resume,grid);
-  entry.append(status);
+  const learning=el("section",null,"aura-home-section");
+  learning.append(el("h2","Việc cần làm"),grid);
+  const courses=el("section",null,"aura-home-section");
+  const courseGrid=el("div",null,"aura-course-grid");
+  const glyph=["∑","V","EN","✧","◎","⚖","⌘","⚙"];
+  for(const [i,subject] of subjects6.entries()){
+   const tile=button(subject.title,()=>study({subject:subject.id}));
+   tile.className="btn aura-course-tile";
+   const mark=el("span",glyph[i],"aura-course-mark");mark.setAttribute("aria-hidden","true");
+   const arrow=el("span","›","aura-course-arrow");arrow.setAttribute("aria-hidden","true");
+   tile.replaceChildren(mark,el("strong",subject.title),arrow);courseGrid.append(tile);
+  }
+  courses.append(el("h2","Môn học lớp 6"),el("p","Chọn môn để mở các chương và bài học.","meta"),courseGrid);
   const more=el("details",null,"study-more");
   more.append(el("summary","Công cụ từ bản cũ"),controls(
    ...(oldFraction?[button("Bài Phân số cũ",()=>oldFraction.click())]:[]),
    button("Công cụ tạo đề cũ",()=>window.generator())));
-  entry.append(more);
-  if(hero)hero.after(entry);else app.prepend(entry);
-  mountResume(resume);
+  entry.append(banner,metrics,learning,courses,status,more);app.replaceChildren(entry);
+  mountResume(resume,empty);
   hw.spotlight(today,(row,data)=>{
    if(data.id){
-    counts.textContent=String(data.rows.filter(r=>hw.statusText(r)==="Chưa làm").length);
-
+    const graded=data.rows.filter(r=>Number.isFinite(r.result?.score));
+    pending.value.textContent=String(data.rows.filter(r=>hw.statusText(r)==="Chưa làm").length);
+    handed.value.textContent=String(data.rows.filter(r=>r.result).length);
+    average.value.textContent=graded.length?(graded.reduce((n,r)=>n+r.result.score,0)/graded.length).toFixed(1)+"/10":"—";
    }
    showAssignmentWeek(week,data,{el,button,controls,subjectName,openRow:hw.openRow,statusText:hw.statusText});
    if(!row)return;
-   next=row;
+   next=row;extra.hidden=false;
    start.textContent="Bắt đầu học "+subjectName(row.subject);
    const lesson=matchRef(row.ref);
    hint.textContent=lesson?lesson.item.number+" · "+(lesson.item.title||row.title):"Môn được giao · "+row.title;
