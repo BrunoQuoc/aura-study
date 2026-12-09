@@ -39,3 +39,14 @@
 .student-shell .study-resume p{margin:4px 0}
 .student-shell .study-resume-lesson{font-weight:700}
 .student-shell .study-resume a{display:inline-flex;align-items:center;min-height:44px}
+.student-shell .study-overview-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px;margin:14px 0}
+.student-shell .study-overview-grid>.hub-today,.student-shell .study-week{min-width:0;margin:0;padding:14px;border:1px solid #8294c54d;border-radius:12px;overflow-wrap:anywhere}
+.student-shell .study-week h3,.student-shell .study-shortcuts h3{margin:0 0 8px}
+.student-shell .study-week .hub-controls{gap:6px;margin:8px 0}
+.student-shell .study-week .btn{white-space:normal;text-align:left}
+.student-shell .study-week-range{font-weight:700}
+.student-shell .study-week-day{border-top:1px solid #8294c54d;padding:8px 0}
+.student-shell .study-week-day h4,.student-shell .study-week-item p{margin:0 0 5px}
+.student-shell .study-week-item+.study-week-item{margin-top:8px}
+@media(max-width:880px){.student-shell .study-overview-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.student-shell .mobilebar button{min-width:0;padding-inline:1px}.student-shell .mobilebar small{font-size:clamp(.59rem,2.35vw,.72rem);white-space:nowrap}}

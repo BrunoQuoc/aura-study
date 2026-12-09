@@ -10,7 +10,7 @@ const titles={todo:"Chưa làm",late:"Quá hạn",submitted:"Đã nộp",graded:
 function status(row,now=Date.now()){
  return row.result?.score!=null?"graded":row.result?"submitted":now>=row.due?"late":"todo";
 }
-export function makeHomework({db,all,add,get,el,select,field,button,controls,page,download,subjectName,labels,showQuiz,lessonFor,study,showLesson}){
+export function makeHomework({db,all,add,get,el,select,field,button,controls,page,download,subjectName,subjects6,labels,showQuiz,lessonFor,study,showLesson}){
  let profilesDb;
  const profiles=async()=>listLocal(await (profilesDb??=openPilotDb().catch(e=>{profilesDb=null;throw e})), "profiles");
  function active(people){
@@ -110,25 +110,45 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
    root.append(n);
   }
  }
- async function student(selected="",filter="all"){
+ async function student(selected="",filter="all",subject=""){
+  window.setActive?.("assignments");
   const {root}=page("Bài được giao");
   root.append(controls(button("Về trang chủ",()=>window.home())));
-  const {people,id:current,rows}=await context(selected);
+  const {people,id,rows}=await context(selected);
   if(!root.isConnected)return;
   if(!people.length){root.append(el("p","Chưa có hồ sơ. Vào Admin để tạo hồ sơ trên trình duyệt này.","meta"));return}
-  const id=current;
   if(id)remember(id);
   const [person,personField]=pick(people,"Hồ sơ xem bài",id);
-  person.addEventListener("change",()=>{remember(person.value);student(person.value).catch(e=>{const p=root.querySelector("[role=status]");if(p)p.textContent=e.message})});
-  root.append(personField);
+  person.addEventListener("change",()=>{remember(person.value);student(person.value).catch(e=>{const p=document.querySelector("[data-hub-page] [role=status]");if(p)p.textContent=e.message})});
+  const subjectPick=select([["","Tất cả các môn"],...subjects6.map(s=>[s.id,s.title])]);subjectPick.value=subject;
+  subjectPick.onchange=()=>student(id,filter,subjectPick.value);
+  root.append(controls(personField,...(id?[field("Lọc bài theo môn",subjectPick)]:[])));
   if(!id){root.append(el("p","Chọn tên hồ sơ để xem bài của mình.","meta"));return}
-  const mine=rows;
-  const nav=controls(button("Tất cả",()=>student(id,"all"),filter==="all"),
-   ...Object.entries(titles).map(([k,t])=>button(t+" ("+mine.filter(x=>status(x)===k).length+")",()=>student(id,k),filter===k)));
+  const mine=rows.filter(r=>!subject||r.subject===subject);
+  const nav=controls(button("Tất cả",()=>student(id,"all",subject),filter==="all"),
+   ...Object.entries(titles).map(([k,t])=>button(t+" ("+mine.filter(x=>status(x)===k).length+")",()=>student(id,k,subject),filter===k)));
   root.append(nav);
   const shown=mine.filter(x=>filter==="all"||status(x)===filter);
   if(!shown.length)root.append(el("p","Không có bài nào ở mục này.","meta"));
   shown.forEach(row=>addCard(root,row));
+ }
+ async function results(selected=""){
+  window.setActive?.("history");
+  const {root,msg}=page("Kết quả học tập");
+  root.append(controls(button("Về trang chủ",()=>window.home()),button("Lịch sử từ bản cũ",()=>window.history())));
+  const {people,id,rows}=await context(selected);
+  if(!root.isConnected)return;
+  if(!people.length){root.append(el("p","Chưa có hồ sơ hoặc kết quả bài được giao trên trình duyệt này.","meta"));return}
+  const [person,personField]=pick(people,"Hồ sơ xem kết quả",id);
+  person.onchange=()=>{remember(person.value);results(person.value).catch(e=>{if(msg.isConnected)msg.textContent=e.message})};
+  root.append(personField);
+  if(!id){root.append(el("p","Chọn hồ sơ để xem kết quả của em.","meta"));return}
+  const submitted=rows.filter(r=>r.result).sort((a,b)=>b.result.at-a.result.at);
+  if(!submitted.length){root.append(el("p","Hồ sơ này chưa nộp bài nào.","meta"));return}
+  const graded=submitted.filter(r=>status(r)==="graded");
+  root.append(el("p",graded.length+" bài đã chấm · "+(submitted.length-graded.length)+" bài chờ chấm"
+   +(graded.length?" · Trung bình "+(graded.reduce((n,r)=>n+r.result.score,0)/graded.length).toFixed(1)+"/10":""),"meta"));
+  submitted.forEach(r=>addCard(root,r));
  }
  function addCard(root,row,{inLesson=false}={}){
   const state=status(row),n=el("article",null,"hub-item");
@@ -151,13 +171,14 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   return {people,id,rows};
  }
  async function spotlight(root,onStart){
-  const {people,id,rows}=await context();
+  const data=await context();
+  const {people,id,rows}=data;
   if(!root.isConnected)return;
   const now=Date.now();
   const due=rows.filter(r=>status(r,now)==="todo"&&r.due<=endToday(now));
   const next=rows.find(r=>status(r,now)==="todo");
   const late=rows.filter(r=>status(r,now)==="late").length;
-  onStart(next);
+  onStart(next,data);
   if(!id){root.append(el("p",people.length?"Chọn hồ sơ trong mục Bài được giao để xem đúng môn của em.":"Chưa có hồ sơ trên máy này. Em vẫn có thể tự học theo môn.","meta"));return}
   if(!due.length)root.append(el("p",next?"Bài sắp đến hạn":"Không có bài đến hạn hôm nay.","meta"));
   if(late)root.append(el("p",late+" bài quá hạn.","meta"),button("Xem bài quá hạn",()=>student(id,"late")));
@@ -206,5 +227,6 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
    root.append(field("Bài làm của em",answer),button("Nộp bài được giao",()=>submit(null,answer.value),true));
   }
  }
- return {admin,student,spotlight,context,addCard,currentProfile};
+ function openRow(row){return status(row)==="late"?student(row.learnerId,"late",row.subject):open(row.id,row.learnerId)}
+ return {admin,student,spotlight,context,addCard,currentProfile,results,openRow,statusText:row=>titles[status(row)]};
 }

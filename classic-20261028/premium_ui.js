@@ -13,7 +13,7 @@
     document.querySelectorAll('.mobilebar button').forEach(btn=>{
       const oc=btn.getAttribute('onclick')||'';
       const hit=navMap.find(([,fn])=>oc.includes(fn+'('));
-      const on=!!hit&&hit[0]===page;
+      const on=(btn.dataset.studyNav||hit?.[0])===page;
       btn.classList.toggle('mobile-active',on);
       if(on)btn.setAttribute('aria-current','page'); else btn.removeAttribute('aria-current');
     });

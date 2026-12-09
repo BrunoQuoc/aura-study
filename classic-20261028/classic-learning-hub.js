@@ -4,7 +4,8 @@ import {books,chapters,numbers,byNumber} from "./classic-math6-curriculum.js";
 
 import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=10";
 
-import {makeHomework,deadlineText} from "./classic-homework.js?v=3";
+import {showAssignmentWeek} from "./classic-student-dashboard.js";
+import {makeHomework,deadlineText} from "./classic-homework.js?v=4";
 
 const subjects6=[{id:"toan",title:"Toán"},...subjects];
 const subjectName=id=>subjects6.find(s=>s.id===id)?.title??"Môn khác";
@@ -112,7 +113,7 @@ function setup(){
   window.AURA_ADMIN_LIBRARY=()=>openLibrary("books");
   window.AURA_ADMIN_HUB_PDFS=async()=> (await all("items")).filter(r=>r.pdf).map(r=>({id:"aura-hub-"+r.id,title:r.title,pdf:r.pdf}));
  }
- const hw=makeHomework({isAdmin,db:database,all,add,get,el,select,field,button,controls,page,download,subjectName,labels,showQuiz:take,lessonFor,study,showLesson});
+ const hw=makeHomework({isAdmin,db:database,all,add,get,el,select,field,button,controls,page,download,subjectName,subjects6,labels,showQuiz:take,lessonFor,study,showLesson});
  function page(title,notice=""){
   const root=el("section",null,"card classic-workspace hub");root.dataset.hubPage="";
   const h=el("h2",title);h.tabIndex=-1;
@@ -121,6 +122,7 @@ function setup(){
   return {root,msg};
  }
  function openCatalog(){
+  window.setActive?.("lessons");
   if(location.hash==="#lop6-cac-mon")window.AURA_GUIDED_MATH6.index();
   else location.hash="lop6-cac-mon";
  }
@@ -136,7 +138,13 @@ function setup(){
   if(location.hash===hash)return isAdmin?adminPage("import"):studentPage("",tab);
   location.hash=hash;
  }
- if(!isAdmin)window.AURA_STUDENT_HUB={catalog:openCatalog,library:()=>openLibrary("books"),practice:()=>openLibrary("exams")};
+ function openStudentRoute(hash,action){
+  if(location.hash===hash)return action();
+  location.hash=hash;
+ }
+ const assignments=()=>openStudentRoute("#bai-duoc-giao",()=>hw.student());
+ const results=()=>openStudentRoute("#ket-qua-hoc-tap",()=>hw.results());
+ if(!isAdmin)window.AURA_STUDENT_HUB={catalog:openCatalog,library:()=>openLibrary("books"),practice:()=>openLibrary("exams"),assignments,results};
  const resumeKey=id=>"classic-resume-v1:"+(id?"profile:"+id:"guest");
  let visitSequence=0;
  async function rememberLesson(ref){
@@ -181,6 +189,8 @@ function setup(){
   const start=button("Chọn môn học",()=>next?study(next):openCatalog());
   start.className="btn white";start.dataset.studyStart="";start.disabled=true;
   const hint=el("div","Chọn môn, học từng bài và luyện ngay theo chủ đề.","study-start-hint");
+  const overview=hero?.querySelector(".herocard"),counts=el("strong","—");
+  if(overview)overview.replaceChildren(el("small","Bài chưa làm"),counts,el("small","Theo hồ sơ đang chọn"));
   if(old){old.replaceWith(start);start.parentNode.append(hint)}
   else entry.append(start,hint);
   const previousTools=app.querySelector(".classic-tools");
@@ -189,8 +199,14 @@ function setup(){
   app.querySelector(":scope > .sectionhead")?.remove();app.querySelector(":scope > .subjects")?.remove();
   const resume=el("section",null,"study-resume");resume.hidden=true;resume.setAttribute("aria-label","Học tiếp");
   const today=el("div",null,"hub-today");today.append(el("h3","Cần làm hôm nay"));
-  entry.append(el("h2","Học và luyện đề"),el("p","Đọc bài giảng → làm câu luyện → làm đề được giao. Đề và tài liệu đúng chủ đề nằm ngay trong từng bài.","meta"),resume,today,
-   controls(button("Học theo SGK",openCatalog,true),button("Bài được giao",()=>hw.student()),button("Thư viện",()=>openLibrary("books"))),status);
+  const week=el("section",null,"study-week");
+  const grid=el("div",null,"study-overview-grid");
+  grid.append(today,week);
+  entry.append(el("h2","Hôm nay em học gì?"),resume,grid);
+  const actions=el("section",null,"study-shortcuts");
+  actions.append(el("h3","Học và luyện đề"),controls(button("Học theo SGK",openCatalog,true),button("Bài được giao",()=>hw.student()),
+   button("Thư viện",()=>openLibrary("books")),button("Mở đề luyện",()=>openLibrary("exams")),button("Xem kết quả",results)));
+  entry.append(actions,status);
   const more=el("details",null,"study-more");
   more.append(el("summary","Tài liệu và công cụ khác"),controls(
    ...(oldFraction?[button("Bài Phân số cũ",()=>oldFraction.click())]:[]),
@@ -198,7 +214,9 @@ function setup(){
   entry.append(more);
   if(hero)hero.after(entry);else app.prepend(entry);
   mountResume(resume);
-  hw.spotlight(today,row=>{
+  hw.spotlight(today,(row,data)=>{
+   if(data.id)counts.textContent=String(data.rows.filter(r=>hw.statusText(r)==="Chưa làm").length);
+   showAssignmentWeek(week,data,{el,button,controls,subjectName,openRow:hw.openRow,statusText:hw.statusText});
    if(!row)return;
    next=row;
    start.textContent="Bắt đầu học "+subjectName(row.subject);
@@ -211,6 +229,7 @@ function setup(){
  const route=()=>{
   const key=location.hash;
   const task=key==="#thu-vien"?(isAdmin?adminPage("import"):studentPage("","books"))
+   :!isAdmin&&key==="#ket-qua-hoc-tap"?hw.results()
    :!isAdmin&&key==="#thu-vien-de-luyen"?studentPage("","exams"):isAdmin&&location.hash==="#gan-bai-23"?adminPage("import","",sampleRef):location.hash==="#bai-duoc-giao"?(isAdmin?hw.admin():hw.student()):location.hash==="#de-va-hoc-lieu"?(isAdmin?adminPage():studentPage()):null;
   task?.catch(e=>{const {msg}=page("Đề và học liệu");msg.textContent=e.message});
  };

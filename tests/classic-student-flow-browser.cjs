@@ -54,6 +54,19 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await p.getByText(/Chọn hồ sơ trong mục Bài được giao/).waitFor();assert.equal(await label(),'Chọn môn học');
   async function choose(name){await work().click();await p.getByLabel('Hồ sơ xem bài').selectOption({label:name});await p.getByRole('heading',{name:'Luyện Tiếng Anh cả chủ đề'}).waitFor();await click(p,'Về trang chủ')}
   await choose('Học sinh A');
+  const week=p.locator('.study-week');
+  await week.getByRole('heading',{name:'Lịch tuần',exact:true}).waitFor();
+  await week.getByRole('heading',{name:'Thứ Tư · 09/12 · Hôm nay'}).waitFor();
+  await week.getByRole('button',{name:'Mở · Luyện Khoa học bài 1',exact:true}).waitFor();
+  await week.getByRole('button',{name:'Mở · Luyện Tiếng Anh cả chủ đề',exact:true}).waitFor();
+  await click(p,'Tuần sau');
+  await week.getByText('Không có bài đến hạn trong tuần này.',{exact:true}).waitFor();
+  await click(p,'Tuần này');
+  await p.locator('[data-study-nav=assignments]').click();
+  await p.getByLabel('Lọc bài theo môn').selectOption('khtn');
+  await p.getByRole('heading',{name:'Luyện Khoa học bài 1',exact:true}).waitFor();
+  assert.equal(await p.getByRole('heading',{name:'Luyện Tiếng Anh cả chủ đề',exact:true}).count(),0);
+  await click(p,'Về trang chủ');
   await p.locator('[data-study-start]').filter({hasText:'Bắt đầu học Khoa học tự nhiên'}).waitFor();
   assert.match(await label(),/Khoa học tự nhiên/);
   await start.click();await p.waitForURL(u=>u.hash==='#bai-sgk/'+encodeURIComponent('khtn|Bài 1'));
@@ -68,6 +81,13 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await click(p,'Nộp bài được giao');
   await p.getByText(/^Đã chấm · /).waitFor();
   await click(p,'Về bài SGK');await area.getByText('Đã chấm',{exact:true}).waitFor();
+  await p.locator('[data-study-nav=history]').click();
+  await p.getByRole('heading',{name:'Kết quả học tập',exact:true}).waitFor();
+  await p.getByText(/^1 bài đã chấm · 0 bài chờ chấm/).waitFor();
+  await p.getByLabel('Hồ sơ xem kết quả').selectOption({label:'Học sinh B'});
+  await p.getByText('Hồ sơ này chưa nộp bài nào.',{exact:true}).waitFor();
+  await p.getByLabel('Hồ sơ xem kết quả').selectOption({label:'Học sinh A'});
+  await p.getByText(/^1 bài đã chấm · 0 bài chờ chấm/).waitFor();
   await p.locator('.mobilebar button').first().click();
   await p.locator('[data-study-start]').filter({hasText:'Bắt đầu học Tiếng Anh'}).waitFor();
   await start.click();await p.getByRole('heading',{name:'Tiếng Anh 6',exact:true}).waitFor();
@@ -75,6 +95,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await choose('Học sinh B');
   await p.locator('[data-study-start]').filter({hasText:'Bắt đầu học Tiếng Anh'}).waitFor();
   assert.equal(await p.getByText('Luyện Khoa học bài 1',{exact:true}).count(),0);
+  assert.equal(await week.getByRole('button',{name:'Mở · Luyện Khoa học bài 1',exact:true}).count(),0);
   const desktop=await c.newPage();
   desktop.on('pageerror',e=>errors.push(e.message));
   await desktop.setViewportSize({width:1400,height:900});
