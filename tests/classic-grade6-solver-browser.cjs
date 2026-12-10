@@ -80,13 +80,21 @@ function pdfOf(lines){
   await a.getByLabel('Văn bản câu hỏi để đối chiếu').fill('Câu 1. Tính 1 + 1\nA. 0 B. 2 C. 3');
   await click(a,'Gợi ý từ phần chữ');await click(a,'Dùng bộ đáp án đã kiểm tra');
   await click(a,'Lưu đề làm trên web');await a.getByText('khong-co-lop-chu.pdf · Bản nháp',{exact:true}).waitFor();
-  await a.getByLabel('Loại tài liệu').selectOption('exam');
+  await a.goto(base+'admin-direct.html#tong-quan');
+  await click(a,'Nhập đề PDF');
+  assert.equal(await a.getByLabel('Loại tài liệu').inputValue(),'exam');
+  assert.equal(new URL(a.url()).hash,'#de-kiem-tra');
   await a.getByLabel('Tên tài liệu').fill('Đề trắc nghiệm đăng ngay');
   await a.getByLabel(/Tệp PDF bên ngoài/).setInputFiles({name:'de-moi.pdf',mimeType:'application/pdf',
    buffer:pdfOf(['Câu 1. Tính 1 + 1','A. 0','B. 2','C. 3','Câu 2. Tính 1 + 2','A. 1','B. 2','C. 3'])});
   await a.getByRole('button',{name:'Xác nhận và đăng đề',exact:true}).waitFor();
   await click(a,'Xác nhận và đăng đề');
   await see(a,'Đề trắc nghiệm đăng ngay · Đang hiện cho học sinh');
+  await click(a,'Giao ngay đề vừa đăng');
+  await a.getByLabel('Đề cần giao').waitFor();
+  assert.match(await a.getByLabel('Đề cần giao').locator('option:checked').textContent(),/Đề trắc nghiệm đăng ngay/);
+  await a.reload();await a.getByLabel('Đề cần giao').waitFor();
+  assert.match(await a.getByLabel('Đề cần giao').locator('option:checked').textContent(),/Đề trắc nghiệm đăng ngay/);
   await p.goto(base+'student-direct.html#thu-vien-de-luyen');
   await click(p,'Làm bài · Đề trắc nghiệm đăng ngay');
   await p.getByRole('group',{name:'Câu 1 · Tính 1 + 1'}).getByRole('radio',{name:'B. 2',exact:true}).check();

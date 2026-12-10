@@ -41,12 +41,12 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   const counts=Object.keys(titles).map(id=>el("span",titles[id]+" "+rows.filter(a=>status(a)===id).length,"hub-pill"));
   root.append(controls(...counts));
  }
- function create(root){
+ function create(root,itemId=""){
   const name=el("input");name.maxLength=40;name.placeholder="Ví dụ: Học sinh thử";
   root.append(controls(field("Tên hồ sơ học sinh",name),button("Tạo hồ sơ",async()=>{
    if(name.value.trim().length<2)throw Error("Nhập tên có ít nhất 2 ký tự.");
    await profileCreate(await profilesDb,name.value);
-   return admin("Đã tạo hồ sơ trên trình duyệt này.");
+   return admin("Đã tạo hồ sơ trên trình duyệt này.",itemId);
   })));
  }
  async function admin(notice="",itemId=""){
@@ -60,7 +60,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   const exams=items.filter(x=>x.kind!=="lesson"&&x.published).sort((a,b)=>b.at-a.at);
   root.append(el("p","Chọn đề đã hiện cho học sinh, chọn hồ sơ, rồi đặt hạn theo giờ Việt Nam. Chỉ lưu trên trình duyệt này.","meta"));
   root.append(heading("Hồ sơ học sinh","hw-profile"));
-  create(root);
+  create(root,itemId);
   if(people.length){
    const roster=el("details"),names=el("ul");
    for(const person of people)names.append(el("li",person.name));
@@ -68,6 +68,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   }
   root.append(heading("Giao đề từ kho","hw-assign"));
   if(!exams.length)root.append(el("p","Chưa có đề đã hiện để giao. Anh có thể tạo đề hoặc nhập đề PDF trong Kho đề.","meta"));
+  else if(itemId&&!exams.some(x=>x.id===itemId))root.append(el("p","Đề này không còn sẵn sàng để giao. Anh quay lại Đề & kiểm tra để chọn đề khác.","meta"));
   else if(!people.length)root.append(el("p","Tạo một hồ sơ trước khi giao bài.","meta"));
   else {
    const [person,personField]=pick(people,"Học sinh nhận đề",people.length===1?people[0].id:"");
@@ -128,6 +129,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
    }
    cards.push([n,!!row.result&&row.result.score==null]);root.append(n);
   }
+  if(itemId)go(people.length?"hw-assign":"hw-profile");
  }
  async function student(selected="",filter="all",subject=""){
   window.setActive?.("assignments");

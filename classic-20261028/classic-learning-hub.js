@@ -9,7 +9,7 @@ import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=15";
 
 import {showAssignmentWeek} from "./classic-student-dashboard.js?v=2";
 import {timetableEditor} from "./classic-timetable.js";
-import {makeHomework,deadlineText} from "./classic-homework.js?v=8";
+import {makeHomework,deadlineText} from "./classic-homework.js?v=9";
 
 const subjects6=[{id:"toan",title:"Toán"},...subjects];
 const subjectName=id=>subjects6.find(s=>s.id===id)?.title??"Môn khác";
@@ -125,12 +125,14 @@ function setup(){
  if(!isAdmin)window.AURA_LESSON_RESOURCES={mount:mountResources};
  if(isAdmin){
   window.AURA_ADMIN_LIBRARY=()=>openLibrary("books");
+  window.AURA_ADMIN_EXAMS=()=>openStudentRoute("#de-kiem-tra",()=>adminPage("import","",null,true));
   window.AURA_ADMIN_WORKSPACE={compose:()=>openStudentRoute("#soan-bai",()=>window.AURA_ADMIN_LESSONS()),assign:()=>openStudentRoute("#bai-duoc-giao",()=>hw.admin())};
   window.AURA_ADMIN_HUB_PDFS=async()=> (await all("items")).filter(r=>r.pdf).map(r=>({id:"aura-hub-"+r.id,title:r.title,pdf:r.pdf}));
  }
  const hw=makeHomework({isAdmin,db:database,all,add,get,el,select,field,button,controls,page,download,subjectName,subjects6,labels,showQuiz:take,openTimetable,lessonFor,study,showLesson});
  const screens={
-  "Kho đề & học liệu lớp 6":["THƯ VIỆN","library","Quản lý học liệu, tạo đề và chọn nội dung để hiện cho học sinh."],
+  "Kho đề & học liệu lớp 6":["THƯ VIỆN","library","Lưu PDF, quản lý nguồn học liệu và gắn tài liệu vào bài học."],
+  "Đề & kiểm tra":["ĐỀ & KIỂM TRA","edit","Nhập hoặc tạo đề, kiểm tra đáp án, đăng luyện hoặc giao theo hồ sơ."],
   "Thư viện lớp 6":["THƯ VIỆN","library","Tìm sách giáo khoa và tài liệu ôn theo môn hoặc tên bài."],
   "Luyện đề":["LUYỆN TẬP","edit","Đề tự luyện không có hạn nộp. Bài cần nộp nằm ở mục Bài được giao."],
   "Bài được giao":["BÀI ĐƯỢC GIAO","tasks","Mở bài cần làm, xem hạn nộp hoặc xem lại bài đã nộp."],
@@ -218,10 +220,11 @@ function setup(){
    const banner=el("header",null,"aura-home-banner");
    const intro=el("div",null,"aura-home-intro");
    intro.append(el("p","AURA STUDY  /  LỚP 6","aura-home-eyebrow"),el("h1","Tổng quan quản trị"),
-    el("p","Chuẩn bị học liệu, soạn bài và giao đề cho học sinh.","study-start-hint"));
+    el("p","Anh muốn làm gì hôm nay? Chọn thẳng việc cần làm, không phải đi qua Thư viện để tạo đề.","study-start-hint"));
    const panel=el("aside",null,"aura-home-recent");
-   panel.append(el("p","QUẢN TRỊ","inside-card-label"),el("h2","Một kho học liệu, hai giao diện"),
-    el("p","Bài và đề đã phát hành sẽ hiện bên Học sinh trên cùng trình duyệt này."));
+   panel.append(el("p","ĐỀ KIỂM TRA","inside-card-label"),el("h2","Tải đề và giao bài"),
+    el("p","Tách câu hỏi từ PDF trắc nghiệm có chữ, soát đáp án rồi đăng. Có thể giao ngay đề đó cho một hồ sơ."),
+    button("Nhập đề PDF",()=>window.AURA_ADMIN_EXAMS(),true));
    banner.append(intro,panel);entry.append(banner,status);
    function step(n,title,description,label,go){
     const card=el("article",null,"admin-workstep");
@@ -229,9 +232,9 @@ function setup(){
    }
    const steps=el("div",null,"admin-worksteps");
    steps.append(
-    step("1","Chuẩn bị học liệu","Thêm PDF, tạo đề từ ngân hàng và gắn vào bài SGK.","Mở Thư viện",()=>openLibrary("books")),
-    step("2","Soạn bài giảng","Dùng tài liệu đã lưu để viết hoặc sửa bài và chọn lúc hiện cho học sinh.","Mở Soạn bài",()=>window.AURA_ADMIN_WORKSPACE.compose()),
-    step("3","Giao bài và xem điểm","Tạo hồ sơ, giao đề đã phát hành, đặt hạn nộp và chấm bài.","Mở Hồ sơ & giao bài",()=>window.AURA_ADMIN_WORKSPACE.assign()));
+    step("01","Học liệu & SGK","Lưu tài liệu nguồn, mở danh mục SGK và gắn tài liệu đúng môn, chương hoặc bài.","Mở Thư viện",()=>openLibrary("books")),
+    step("02","Soạn bài giảng","Viết, sửa và phát hành bài học từ học liệu đã lưu.","Mở Soạn bài",()=>window.AURA_ADMIN_WORKSPACE.compose()),
+    step("03","Học sinh & kết quả","Tạo hồ sơ, theo dõi bài đã nộp, điểm và nhận xét.","Mở Hồ sơ & giao bài",()=>window.AURA_ADMIN_WORKSPACE.assign()));
    const backupLink=el("a","Sao lưu và khôi phục","btn soft");backupLink.href="./local-backup.html";
    entry.append(steps,controls(button("Xếp thời khóa biểu",openTimetable),backupLink));
    const legacy=app.querySelector("#classic-assignment-entry button");
@@ -315,6 +318,8 @@ function setup(){
    return;
   }
   const task=key==="#thu-vien"?(isAdmin?adminPage("shelf"):studentPage("","books"))
+   :isAdmin&&key==="#de-kiem-tra"?adminPage("import","",null,true)
+   :isAdmin&&/^#giao-de\/[a-f0-9-]{36}$/i.test(key)?hw.admin("",key.slice(9))
    :isAdmin&&key==="#thoi-khoa-bieu"?schedulePage()
    :isAdmin&&key==="#soan-bai"?window.AURA_ADMIN_LESSONS()
    :!isAdmin&&key==="#ket-qua-hoc-tap"?hw.results()
@@ -325,31 +330,40 @@ function setup(){
  const initialRoute=()=>requestAnimationFrame(()=>{routingReady=true;route()});
  if(document.readyState==="complete")initialRoute();
  else addEventListener("load",initialRoute,{once:true});
- function adminTabs(mode,ref){
+ function goAssign(id){return openStudentRoute("#giao-de/"+id,()=>hw.admin("",id));}
+ function adminTabs(mode,ref,examOnly){
   const tabs=controls();
   tabs.classList.add("aura-view-tabs");
   tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Các mục kho học liệu");
-  for(const [key,label] of [["shelf","Kho đã lưu"],["import","Nhập PDF bên ngoài"],["auto","Tự tạo đề"]]){
-   const tab=button(label,()=>adminPage(key,"",ref),key===mode);
+  const options=examOnly?[["import","Nhập đề PDF"],["auto","Tạo từ ngân hàng"],["shelf","Đề đã lưu"]]
+   :[["shelf","Kho đã lưu"],["import","Nhập PDF bên ngoài"],["auto","Tự tạo đề"]];
+  for(const [key,label] of options){
+   const tab=button(label,()=>adminPage(key,"",ref,examOnly),key===mode);
    tab.setAttribute("aria-pressed",String(key===mode));tabs.append(tab);
   }
   return tabs;
  }
- async function adminPage(mode="auto",notice="",ref=null){
+ async function adminPage(mode="auto",notice="",ref=null,examOnly=false,justPublished=null){
   const token=++view;
-  const {root,msg}=page("Kho đề & học liệu lớp 6",notice);
-  window.setActive?.("library");
-  root.append(el("p","Lưu bản nháp trước. Sau khi xem lại, chọn Hiện cho học sinh để đưa học liệu vào Thư viện và bài đã gắn.","meta"),
-   adminTabs(mode,ref));
-  if(mode==="shelf"&&window.AURA_CLASSIC_SOURCES){
+  const {root,msg}=page(examOnly?"Đề & kiểm tra":"Kho đề & học liệu lớp 6",notice);
+  window.setActive?.(examOnly?"exams":"library");
+  if(justPublished){
+   const next=el("section",null,"hub-item");
+   next.append(el("strong",justPublished.title),el("p","Đề đã có trong Luyện đề. Nếu cần ghi điểm theo hồ sơ, giao chính đề này cho học sinh.","meta"),
+    button("Giao ngay đề vừa đăng",()=>goAssign(justPublished.id),true));
+   root.append(next);
+  }
+  root.append(adminTabs(mode,ref,examOnly));
+  if(mode==="shelf"&&!examOnly&&window.AURA_CLASSIC_SOURCES){
    const old=el("details");old.append(el("summary","Nguồn đã lưu và soạn bài"),controls(
     button("Kho PDF nguồn cũ",()=>window.AURA_CLASSIC_SOURCES.openSourceShelf()),
     button("Soạn hoặc sửa bài giảng",()=>window.AURA_ADMIN_WORKSPACE.compose())));
    root.append(old);
   }
-  if(mode==="auto")autoEditor(root,ref);
-  if(mode==="import")importEditor(root,ref);
-  const [items,attempts]=await Promise.all([all("items"),all("attempts")]);
+  if(mode==="auto")autoEditor(root,ref,examOnly);
+  if(mode==="import")importEditor(root,ref,examOnly);
+  const [saved,attempts]=await Promise.all([all("items"),all("attempts")]);
+  const items=examOnly?saved.filter(x=>x.kind!=="lesson"):saved;
   if(token!==view||!root.isConnected)return;
   root.append(el("h3","Đã lưu trên máy này"));
   if(!items.length)root.append(el("p","Chưa có đề hoặc tài liệu.","meta"));
@@ -372,11 +386,11 @@ function setup(){
    }
    details.append(button(published?"Thu về bản nháp":"Hiện cho học sinh",async()=>{
     const updated=await changeItem(row.id,live=>({...live,published:!published}));
-    await adminPage(mode,updated.published?"Đã hiện cho học sinh trên trình duyệt này.":"Đã thu về bản nháp.",ref);
+    await adminPage(mode,updated.published?"Đã hiện cho học sinh trên trình duyệt này.":"Đã thu về bản nháp.",ref,examOnly,updated.published&&kind!=="lesson"?updated:null);
    },!published));
-   if(published&&kind!=="lesson")details.append(button("Giao đề này",()=>hw.admin("",row.id)),
+   if(published&&kind!=="lesson")details.append(button("Giao đề này",()=>goAssign(row.id)),
     el("p","Thu về bản nháp chỉ ẩn khỏi kho tự luyện; không hủy bài đã giao.","meta"));
-   attachmentEditor(details,row,mode,ref);
+   attachmentEditor(details,row,mode,ref,examOnly);
    const last=attempts.filter(a=>a.forId===row.id).sort((a,b)=>b.at-a.at)[0];
    if(last)details.append(el("p","Lượt làm gần nhất trên máy: "+last.correct+"/"+last.total+" · "+localDate(last.at),"meta"));
    root.append(details);
@@ -407,7 +421,7 @@ function setup(){
   }
   return {container:controls(field("Môn học",subj),field("Chương hoặc chủ đề",group),field(forLesson?"Bài gắn với tài liệu":"Phạm vi bài học",lesson)),selection,inputs:[subj,group,lesson]};
  }
- function attachmentEditor(details,row,mode,entryRef){
+ function attachmentEditor(details,row,mode,entryRef,examOnly){
   const chosen=matchRef(row.lessonRef);
   const editor=el("details");editor.append(el("summary","Gắn hoặc đổi bài SGK"));
   const status=chosen
@@ -428,15 +442,15 @@ function setup(){
      const selected=pick.selection().ref;
      if(!selected)throw Error("Chọn cụ thể một bài SGK để gắn học liệu.");
      await changeItem(row.id,live=>({...live,lessonRef:selected}));
-     await adminPage(mode,"Đã gắn học liệu vào đúng bài SGK.",selected);
+     await adminPage(mode,"Đã gắn học liệu vào đúng bài SGK.",selected,examOnly);
     },true));
    if(chosen)editor.append(button("Gỡ khỏi bài SGK",async()=>{
     await changeItem(row.id,live=>({...live,lessonRef:null}));
-    await adminPage(mode,"Đã gỡ khỏi trang bài học. Học liệu vẫn còn trong kho.",entryRef);
+    await adminPage(mode,"Đã gỡ khỏi trang bài học. Học liệu vẫn còn trong kho.",entryRef,examOnly);
    }));
   });
  }
- function autoEditor(root,preselect){
+ function autoEditor(root,preselect,examOnly){
   const p=pickers(false,preselect);
   const n=el("input");n.type="number";n.min="1";n.max="60";n.value="10";
   const title=el("input");title.maxLength=120;title.placeholder="Ví dụ: Ôn chương Phân số";
@@ -451,12 +465,12 @@ function setup(){
     const questions=shuffle(available).slice(0,count).map(varied);
     await add("items",{id:crypto.randomUUID(),at:Date.now(),kind:"auto",subject,scope,lessonRef:ref,
      title:title.value.trim()||subjectName(subject)+" 6 · "+scope,questions,published:false});
-    await adminPage("auto","Đã tạo đề nháp. Anh có thể mở đề để xem đáp án trước khi hiện cho học sinh.",ref);
+    await adminPage("auto","Đã tạo đề nháp. Anh có thể mở đề để xem đáp án trước khi hiện cho học sinh.",ref,examOnly);
    },true));
  }
- function importEditor(root,preselect){
+ function importEditor(root,preselect,examOnly){
   const p=pickers(true,preselect);
-  const kind=select([["lesson",labels.lesson],["exam",labels.exam],["test",labels.test]]);
+  const kind=select([...(examOnly?[]:[["lesson",labels.lesson]]),["exam",labels.exam],["test",labels.test]]);
   const file=el("input");file.type="file";file.accept=".pdf,application/pdf";
   const title=el("input");title.maxLength=120;title.placeholder="Ví dụ: Đề giữa kỳ từ trường";
   const reuse=select([["","Dùng tệp mới"]]);
@@ -510,9 +524,10 @@ function setup(){
     if(webOnly&&(!approved||type==="lesson"))throw Error("Chưa có bộ câu hỏi đã kiểm tra. Hãy đối chiếu nội dung và xác nhận đáp án trước khi lưu đề làm trên web.");
     const questions=type==="lesson"?[]:approved??keyQuestions(key.value);
     const {subject,scope,ref}=p.selection();
-    await add("items",{id:crypto.randomUUID(),at:Date.now(),kind:type,subject,scope,lessonRef:ref,title:title.value.trim()||previous?.title||f.name||"Tài liệu PDF",
-     questions,...(approved&&type!=="lesson"?{webExam:true}:{}),pdf:new Blob([f],{type:"application/pdf"}),fileName:f.name||"tai-lieu.pdf",published:publish});
-    await adminPage("import",publish?"Đã đăng đề. Học sinh có thể làm ngay trong Luyện đề trên trình duyệt này.":approved&&type!=="lesson"?"Đã lưu đề làm trên web ở bản nháp. Mở đề vừa lưu và chọn Hiện cho học sinh.":"Đã lưu PDF làm bản nháp. Tệp vẫn nằm trên máy này.",ref);
+    const row={id:crypto.randomUUID(),at:Date.now(),kind:type,subject,scope,lessonRef:ref,title:title.value.trim()||previous?.title||f.name||"Tài liệu PDF",
+     questions,...(approved&&type!=="lesson"?{webExam:true}:{}),pdf:new Blob([f],{type:"application/pdf"}),fileName:f.name||"tai-lieu.pdf",published:publish};
+    await add("items",row);
+    await adminPage("import",publish?"Đã đăng đề. Học sinh có thể làm ngay trong Luyện đề trên trình duyệt này.":approved&&type!=="lesson"?"Đã lưu đề làm trên web ở bản nháp. Mở đề vừa lưu và chọn Hiện cho học sinh.":"Đã lưu PDF làm bản nháp. Tệp vẫn nằm trên máy này.",ref,examOnly,publish?row:null);
    }finally{saving=false;}
   }
  }

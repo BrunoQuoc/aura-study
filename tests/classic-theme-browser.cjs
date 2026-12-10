@@ -48,12 +48,14 @@ const host='https://classic-theme.test',base=host+'/classic-20261028/';
    await read('student','#thu-vien-de-luyen','Luyện đề');
    await read('student','#ket-qua-hoc-tap','Kết quả học tập');
    await read('student','#toan6-theo-chuong','Toán 6 theo chương','.math-nav-hero');
-   await read('admin','','Một kho học liệu, hai giao diện','.aura-home-banner');
+   await read('admin','','Tải đề và giao bài','.aura-home-banner');
    await read('admin','#thu-vien','Kho đề & học liệu lớp 6');await snapshot('admin-library');
    await button('Nhập PDF bên ngoài').click();
    assert.equal(await button('Nhập PDF bên ngoài').getAttribute('aria-pressed'),'true');
    await p.getByLabel('Tệp PDF bên ngoài (tối đa 15 MiB)',{exact:true}).waitFor();
    await button('Tự tạo đề').click();await heading('Tạo đề từ ngân hàng câu hỏi AURA').waitFor();
+   await read('admin','#de-kiem-tra','Đề & kiểm tra');
+   await p.getByLabel('Tệp PDF bên ngoài (tối đa 15 MiB)',{exact:true}).waitFor();
    await snapshot('admin-exam');
    await read('admin','#soan-bai','Soạn bài');await p.getByLabel('Nguồn soạn bài').waitFor();
    await snapshot('admin-compose');
@@ -62,6 +64,6 @@ const host='https://classic-theme.test',base=host+'/classic-20261028/';
    assert.deepEqual(errors,[]);
    await c.close();
   }
-  console.log('PASS: all 10 main tabs, nested curricula, lesson, Math style parity, admin editors, and no horizontal overflow at 320/390/1440px.');
+  console.log('PASS: all 11 main tabs, nested curricula, lesson, Math style parity, admin editors, and no horizontal overflow at 320/390/1440px.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
