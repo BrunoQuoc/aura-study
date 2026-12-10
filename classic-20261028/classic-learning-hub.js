@@ -1,4 +1,4 @@
-import {examSuggestions} from "./classic-exam-suggestions.js?v=4";
+import {examSuggestions} from "./classic-exam-suggestions.js?v=5";
 import {pageHeader} from "./classic-page-theme.js?v=1";
 import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
 import outline from "./classic-grade6-outline.js?v=2";
@@ -563,7 +563,7 @@ function setup(){
     const questions=type==="lesson"?[]:approved??keyQuestions(key.value);
     const {subject,scope,ref}=p.selection();
     const row={id:crypto.randomUUID(),at:Date.now(),kind:type,subject,scope,lessonRef:ref,title:title.value.trim()||previous?.title||f.name||"Tài liệu PDF",
-     questions,...(approved&&type!=="lesson"?{webExam:true}:{}),pdf:new Blob([f],{type:"application/pdf"}),fileName:f.name||"tai-lieu.pdf",published:publish,...(assign?{assignedOnly:true}:{})};
+     questions,...(approved&&type!=="lesson"?{webExam:true,examFormat:1}:{}),pdf:new Blob([f],{type:"application/pdf"}),fileName:f.name||"tai-lieu.pdf",published:publish,...(assign?{assignedOnly:true}:{})};
     if(assign){
      const {learner,work}=await hw.prepareAssignment(row,assign.profileId,assign.dueValue);
      if(!root.isConnected||approved!==assistant.approved()||f!==selectedFile()||type!==kind.value)throw Error("Đề đã thay đổi. Hãy soát lại trước khi giao.");
@@ -758,7 +758,8 @@ function setup(){
    ...(returnRef?[button("Về bài SGK",()=>showLesson(returnRef),true)]:[])));
   if(assignment)root.append(el("p","Hạn nộp: "+deadlineText(assignment.row.due),"meta"));
   if(isWebExam(row)){
-   root.append(el("p","Làm từng câu ngay bên dưới, rồi bấm Nộp bài.","meta"));
+   root.append(el("p",subjectName(row.subject)+" · "+row.questions.length+" câu trắc nghiệm · Thang điểm 10","meta"),
+    el("p","Chọn một đáp án mỗi câu. Các câu bằng điểm nhau. Làm xong, bấm Nộp bài.","meta"));
    const original=el("details");original.append(el("summary","PDF gốc để đối chiếu (nếu cần)"),button("Tải PDF đề gốc",()=>download(row)));
    root.append(original);
   }else if(row.pdf)root.append(el("p","Đọc đề trong PDF rồi chọn đáp án dưới đây.","meta"),button("Tải PDF đề gốc",()=>download(row)));
@@ -767,8 +768,22 @@ function setup(){
    root.append(el("p","Đã chấm · "+result.score+"/10 · "+result.correct+"/"+result.total+" câu đúng"));
    reviewFor(root,row,result.selected,returnRef);return;
   }
+  const fieldsets=[],marks=[];
+  const progress=isWebExam(row)?el("section",null,"hub-item"):null;
+  const count=el("p","","meta");count.setAttribute("aria-live","polite");
+  if(progress){
+   const nav=controls();nav.setAttribute("aria-label","Chuyển đến câu");
+   row.questions.forEach((_,i)=>{
+    const jump=button(String(i+1),()=>{
+     fieldsets[i].scrollIntoView({block:"start"});fieldsets[i].focus({preventScroll:true});
+    });
+    marks.push(jump);nav.append(jump);
+   });
+   progress.append(el("h3","Phiếu làm bài"),count,nav);root.append(progress);
+  }
   const fields=row.questions.map((q,i)=>{
-   const box=el("fieldset",null,"hub-question");box.append(el("legend",(row.kind==="auto"?(i+1)+". ":"")+q.prompt));
+   const box=el("fieldset",null,"hub-question");box.tabIndex=-1;box.style.scrollMarginTop="90px";
+   fieldsets.push(box);box.append(el("legend",(row.kind==="auto"?(i+1)+". ":"")+q.prompt));
    const labelChoices=row.kind==="auto"||isWebExam(row)||!q.options.every((value,j)=>value===alphabet[j]);
    const radios=q.options.map((choice,j)=>{
     const input=el("input");input.type="radio";input.name="q"+i;input.value=String(j);
@@ -776,9 +791,23 @@ function setup(){
    });
    root.append(box);return radios;
   });
+  function updateProgress(){
+   if(!progress)return;
+   const done=fields.map(inputs=>inputs.some(i=>i.checked));
+   count.textContent="Đã trả lời "+done.filter(Boolean).length+"/"+done.length+" câu";
+   marks.forEach((b,i)=>{
+    b.setAttribute("aria-label","Đến câu "+(i+1)+" · "+(done[i]?"đã trả lời":"chưa trả lời"));
+    b.classList.toggle("primary",done[i]);b.classList.toggle("soft",!done[i]);
+   });
+  }
+  if(progress){fields.flat().forEach(r=>r.addEventListener("change",updateProgress));updateProgress();}
   root.append(button(assignment?"Nộp bài được giao":"Nộp bài luyện",async n=>{
    const selected=fields.map(inputs=>inputs.findIndex(i=>i.checked));
-   if(selected.includes(-1))throw Error("Em còn "+selected.filter(a=>a<0).length+" câu chưa trả lời.");
+   if(selected.includes(-1)){
+    const target=fieldsets[selected.indexOf(-1)];
+    target.scrollIntoView({block:"start"});target.focus({preventScroll:true});
+    throw Error("Em còn "+selected.filter(a=>a<0).length+" câu chưa trả lời.");
+   }
    if(assignment)return assignment.submit(selected);
    const correct=row.questions.filter((q,i)=>q.answer===selected[i]).length;
    const current=await run("items","readonly",os=>os.get(row.id));

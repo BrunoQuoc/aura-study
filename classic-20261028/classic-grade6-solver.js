@@ -6,17 +6,21 @@ function parse(raw){
  const input=raw.normalize("NFC").replace(/\r\n?/g,"\n").trim();
  if(!input||input.length>textLimit)return{rows:[],issue:"Nhập đề dạng chữ, tối đa 40.000 ký tự."};
  // Preserve the printed label and reject skipped/duplicate numbers rather than compressing the key.
- const marks=[...input.matchAll(/^[ \t]*(?:Câu[ \t]+(\d{1,3})[ \t]*[.):–-]?|(\d{1,3})[.)])[ \t]+/gimu)];
+ const marks=[...input.matchAll(/^[ \t]*(?:Câu(?:[ \t]+số)?[ \t]+(\d{1,3})(?:[ \t]*[.):–-][ \t]*|[ \t]+)|(\d{1,3})[.)][ \t]+)/gimu)];
  if(!marks.length||marks.length>maxRows)return{rows:[],issue:"Cần đề đánh số từ Câu 1, tối đa 60 câu."};
  const leading=input.slice(0,marks[0].index).trim();
  let issue=leading?"Còn chữ trước Câu 1. Bỏ phần đầu đề để kiểm tra đúng số câu.":"";
+ const answerKeyHeading=/(?:^|\n)[ \t]*(?:bảng đáp án|đáp án(?:[ \t]+tham khảo)?|hướng dẫn chấm|lời giải)[ \t]*[.:]?[ \t]*(?=\n|$)/iu;
+ if(!issue&&answerKeyHeading.test(input))issue="Có phần đáp án hoặc hướng dẫn chấm lẫn trong đề. Tách phần đó khỏi văn bản câu hỏi trước khi giao.";
+ if(!issue&&input.includes("\uFFFD"))issue="Có ký tự PDF đọc lỗi. Sửa phần chữ trước khi giao.";
  const rows=marks.map((mark,i)=>{
   const number=Number(mark[1]??mark[2]);
   if(number!==i+1&&!issue)issue="Số câu phải liên tục từ 1, không trùng hoặc bị thiếu.";
   const tail=i+1<marks.length?marks[i+1].index:input.length;
   const rawBlock=input.slice(mark.index+mark[0].length,tail).trim()
    .replace(/(?:\n|^)[ \t]*(?:-+\s*)?HẾT(?:\s*-+)?[ \t]*$/iu,"");
-  const choices=[...rawBlock.matchAll(/(^|\s)([A-D])[.)][ \t]+/gm)];
+  const choices=[...rawBlock.matchAll(/(^[ \t]*|[ \t])([A-D])[.):]([ \t]*)/gm)]
+   .filter(m=>m[3]||m.index===0||rawBlock[m.index-1]==="\n");
   const prompt=clean(rawBlock.slice(0,choices[0]?.index??rawBlock.length));
   const options=choices.map((m,j)=>clean(rawBlock.slice(m.index+m[0].length,choices[j+1]?.index??rawBlock.length)));
   const ok=!!prompt&&["ABC","ABCD"].includes(choices.map(m=>m[2]).join(""))&&options.every(Boolean)&&uniq(options);

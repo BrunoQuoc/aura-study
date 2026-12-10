@@ -1,4 +1,4 @@
-import {suggestGrade6} from "./classic-grade6-solver.js?v=2";
+import {suggestGrade6} from "./classic-grade6-solver.js?v=3";
 const alphabet="ABCD";
 export function examSuggestions({el,button,field,controls,key,selection,source,publish,assignControls}){
  const box=el("details",null,"exam-suggestions"),summary=el("summary","Gợi ý giải theo chương trình lớp 6");
@@ -18,6 +18,10 @@ export function examSuggestions({el,button,field,controls,key,selection,source,p
   const {subject,pool}=selection(),out=suggestGrade6(text.value,{subject,pool});
   if(!out.rows.length){status.textContent=out.issue||"Chưa đọc được câu trắc nghiệm. Giữ số câu và mỗi lựa chọn A/B/C/D.";return;}
   const pickers=[];
+  const format=el("section",null,"hub-item");
+  format.append(el("h4","Bản đề chuẩn hóa"),el("p",out.rows.length+" câu trắc nghiệm · một lựa chọn đúng mỗi câu · thang điểm 10, các câu bằng điểm nhau.","meta"));
+  if(!out.complete)format.append(el("p","Chưa đạt kiểm tra định dạng. Chưa thể dùng làm đề trên web.","meta"));
+  list.append(format);
   for(const row of out.rows){
    const card=el("article",null,"hub-item"),choice=el("select"),blank=el("option","Chưa xác định");blank.value="";choice.append(blank);
    row.options.forEach((option,i)=>{const o=el("option",alphabet[i]+". "+option);o.value=String(i);choice.append(o)});
@@ -68,7 +72,7 @@ export function examSuggestions({el,button,field,controls,key,selection,source,p
  }
  const read=button("Đọc PDF và gợi ý đáp án",readPdf,true);
  const removeHeader=button("Bỏ phần trước Câu 1",()=>{
-  const start=text.value.match(/^[ \t]*(?:Câu[ \t]+1[ \t]*[.):–-]?|1[.)])[ \t]+/imu);
+  const start=text.value.match(/^[ \t]*(?:Câu(?:[ \t]+số)?[ \t]+1(?:[ \t]*[.):–-][ \t]*|[ \t]+)|1[.)][ \t]+)/imu);
   if(!start||!text.value.slice(0,start.index).trim()){status.textContent="Không thấy phần đầu đề cần bỏ.";return;}
   text.value=text.value.slice(start.index);clear();render();
  });

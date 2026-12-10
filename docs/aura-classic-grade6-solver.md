@@ -16,6 +16,12 @@ Soát nội dung, xác nhận đáp án, chọn hồ sơ và hạn nộp, rồi 
 
 Các thao tác ở cùng hồ sơ trình duyệt. Không tự đọc PDF scan, không tự giải câu hỏi cần hình hoặc dữ kiện bị thiếu.
 
+## Đề thi chuẩn hóa
+
+- Giữ thứ tự và chuẩn hóa Câu 1:, Câu số 1:, A: và A. Đề có 3–4 lựa chọn với một đáp án; các câu bằng điểm trên thang 10.
+- Cảnh báo khi thiếu/trùng số câu, lựa chọn không hợp lệ, ký tự đọc lỗi hoặc mục đáp án lẫn vào đề. Quản trị soát và sửa trước khi giao.
+- Học sinh có phiếu làm bài: tổng số câu, số câu đã trả lời, nút đi đến câu. PDF gốc dùng để đối chiếu. Chưa tự chuyển đề scan, Word hay tự luận.
+
 ## Bộ đọc PDF
 
 - [Mozilla PDF.js 6.5.438](https://github.com/mozilla/pdf.js/releases/tag/v6.5.438), Apache-2.0. Hai tệp build tối giản không sửa, đối chiếu byte với gói npm chính thức trước khi đưa vào `classic-20261028/vendor/pdfjs-6.5.438`.

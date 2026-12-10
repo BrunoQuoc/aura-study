@@ -105,7 +105,7 @@ function pdfOf(lines){
   await a.goto(base+'admin-direct.html#de-kiem-tra');
   await a.getByLabel('Tên tài liệu').fill('Đề chỉ giao theo hồ sơ');
   await a.getByLabel(/Tệp PDF bên ngoài/).setInputFiles({name:'giao-thang.pdf',mimeType:'application/pdf',
-   buffer:pdfOf(['Toan 6','Câu 1. Tính 2/3 + 1/6','A. 1/2','B. 5/6','C. 1','Câu 2. Tìm x: x - 3 = 5','A. 2','B. -8','C. 8'])});
+   buffer:pdfOf(['Toan 6','Câu 1:Tính 2/3 + 1/6','A:1/2','B:5/6','C:1','Câu 2:Tìm x: x - 3 = 5','A:2','B:-8','C:8'])});
   await a.getByText(/Còn chữ trước Câu 1/).waitFor();
   await click(a,'Bỏ phần trước Câu 1');
   await a.getByLabel('Học sinh nhận đề ngay').selectOption({label:'Hồ sơ QA giải đề'});
@@ -123,7 +123,10 @@ function pdfOf(lines){
   assert.equal(await p.getByRole('button',{name:'Làm bài · Đề chỉ giao theo hồ sơ',exact:true}).count(),0);
   await p.goto(base+'student-direct.html#bai-duoc-giao');
   await click(p,'Làm bài · Đề chỉ giao theo hồ sơ');
+  await see(p,'Đã trả lời 0/2 câu');
+  await p.getByRole('button',{name:'Đến câu 2 · chưa trả lời',exact:true}).click();
   await p.getByRole('radio',{name:'B. 5/6',exact:true}).check();
+  await see(p,'Đã trả lời 1/2 câu');
   await p.getByRole('radio',{name:'C. 8',exact:true}).check();
   await click(p,'Nộp bài được giao');await see(p,'Đã chấm · 10/10 · 2/2 câu đúng');
   await p.goto(base+'student-direct.html#ket-qua-hoc-tap');
