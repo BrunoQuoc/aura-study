@@ -39,7 +39,8 @@ function fraction(n,d=1n){
  if(!d||abs(n)>10n**45n||abs(d)>10n**45n)throw Error("invalid rational");
  const k=gcd(n,d);return d<0n?[-n/k,-d/k]:[n/k,d/k];
 }
-function exact(value){
+const display=([n,d])=>d===1n?String(n):n+"/"+d;
+function exact(value,steps){
  if(!value.trim()||value.length>110)throw Error("unsupported");
  // A compact a/b is one literal; ":" and "÷" are operators (never fraction bars).
  const numeric=value.replace(/[−–]/g,"-").replace(/[×·]/g,"*")
@@ -47,10 +48,12 @@ function exact(value){
  const tokens=numeric.match(/\d+\/\d+|\d+(?:[,.]\d+)?|[()+*/%:÷-]|\s+/g)??[];
  if(tokens.join("")!==numeric||/\d\/\d+\//.test(numeric))throw Error("unsupported");
  const t=tokens.filter(s=>s.trim()).map(s=>s===":"||s==="÷"?"/":s),join=(a,b,op)=>{
-  if(op==="+")return fraction(a[0]*b[1]+b[0]*a[1],a[1]*b[1]);
-  if(op==="-")return fraction(a[0]*b[1]-b[0]*a[1],a[1]*b[1]);
-  if(op==="*")return fraction(a[0]*b[0],a[1]*b[1]);
-  return fraction(a[0]*b[1],a[1]*b[0]);
+  const result=op==="+"?fraction(a[0]*b[1]+b[0]*a[1],a[1]*b[1])
+   :op==="-"?fraction(a[0]*b[1]-b[0]*a[1],a[1]*b[1])
+   :op==="*"?fraction(a[0]*b[0],a[1]*b[1]):fraction(a[0]*b[1],a[1]*b[0]);
+  const f=v=>display(v).startsWith("-")?"("+display(v)+")":display(v);
+  steps?.push(f(a)+" "+({"+":"+","-":"−","*":"×","/":":"}[op])+" "+f(b)+" = "+display(result)+".");
+  return result;
  };
  if(t.length>55)throw Error("too long");
  let i=0;
@@ -68,7 +71,7 @@ function exact(value){
     const [a,b=""]=token.split(/[,.]/);r=fraction(BigInt(a+b),10n**BigInt(b.length));
    }
   }
-  if(t[i]==="%"){i++;return fraction(r[0],r[1]*100n);}
+  if(t[i]==="%"){i++;const next=fraction(r[0],r[1]*100n);steps?.push(display(r)+"% = ("+display(r)+") : 100 = "+display(next)+".");return next;}
   return r;
  }
  function product(){let a=factor();while(t[i]==="*"||t[i]==="/"){const op=t[i++];a=join(a,factor(),op);}return a;}
@@ -82,7 +85,8 @@ function findX(question){
  const [,op,a,b]=m;
  const value=exact("(" + b + ")" + (op==="+"?"-":"+") + "(" + a + ")");
  const answer=value[1]===1n?String(value[0]):value[0]+"/"+value[1];
- return {value,reason:"Thực hiện cùng phép "+(op==="+"?"trừ":"cộng")+" "+a+" ở hai vế, được x = "+answer+"."};
+ const inverse=op==="+"?"−":"+";
+ return {value,reason:"Dùng phép tính ngược để tìm x.",steps:["Thực hiện cùng phép "+(op==="+"?"trừ":"cộng")+" ("+a+") ở hai vế.","x = "+b+" "+inverse+" ("+a+") = "+answer+"."]};
 }
 function mathAnswer(prompt){
  const question=prompt.replace(labelQ,"").trim();
@@ -97,14 +101,15 @@ function mathAnswer(prompt){
  }
  const expr=question.match(/^(?:Tính(?:\s+giá\s+trị(?:\s+của)?\s+biểu\s+thức)?\s*:?\s*|Giá\s+trị\s+của\s+biểu\s+thức\s+)(.+?)(?:\s+là)?[\s.=]*$/iu);
  if(!expr||!/[+*/×÷:x−–%-]/.test(expr[1]))return null;
- const r=exact(expr[1]),answer=r[1]===1n?String(r[0]):r[0]+"/"+r[1];
+ const steps=[],r=exact(expr[1],steps),answer=display(r);
  const addParts=expr[1].match(/^(\d{1,6})\/(\d{1,6})\s*([+-])\s*(\d{1,6})\/(\d{1,6})$/);
  if(addParts){
   const [,a,b,op,c,d]=addParts,m=BigInt(b)/gcd(BigInt(b),BigInt(d))*BigInt(d);
   const x=BigInt(a)*m/BigInt(b),y=BigInt(c)*m/BigInt(d);
-  return {value:r,reason:"Quy đồng mẫu số "+m+": "+x+"/"+m+" "+op+" "+y+"/"+m+". Tính tử số rồi rút gọn, được "+answer+"."};
+  return {value:r,reason:"Quy đồng mẫu số "+m+".",steps:[a+"/"+b+" = "+x+"/"+m+"; "+c+"/"+d+" = "+y+"/"+m+".",
+   "Giữ mẫu số "+m+", tính tử số: ("+x+" "+op+" "+y+")/"+m+".","Rút gọn, được "+answer+"."]};
  }
- return {value:r,reason:"Tính trong ngoặc trước, rồi nhân/chia trước cộng/trừ. Giá trị chính xác: "+answer+"."};
+ return {value:r,reason:"Tính trong ngoặc trước, rồi nhân/chia trước cộng/trừ. Kết quả là "+answer+".",steps:steps.length<=12?steps:[]};
 }
 
 function uploadedOptions(row){
@@ -151,7 +156,7 @@ export function suggestGrade6(text,{subject="",pool=[]}={}){
    const solved=mathAnswer(prompt),values=solved?uploadedOptions(row):null;
    if(!values)return row;
    const same=values.map(([n,d],i)=>n===solved.value[0]&&d===solved.value[1]?i:-1).filter(i=>i>=0);
-   if(same.length===1)return {...row,answer:same[0],reason:solved.reason};
+   if(same.length===1)return {...row,answer:same[0],reason:solved.reason,steps:solved.steps??[]};
    row.reason=same.length?"Có hơn một lựa chọn cùng giá trị. Cần kiểm tra.":"Không có lựa chọn khớp với kết quả tính. Cần kiểm tra.";
   }catch{row.reason="Biểu thức hoặc lựa chọn không thuộc dạng tính được an toàn.";}
   return row;

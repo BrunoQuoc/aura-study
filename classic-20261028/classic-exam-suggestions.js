@@ -1,4 +1,4 @@
-import {suggestGrade6} from "./classic-grade6-solver.js?v=3";
+import {suggestGrade6} from "./classic-grade6-solver.js?v=4";
 const alphabet="ABCD";
 export function examSuggestions({el,button,field,controls,key,selection,source,publish,assignControls}){
  const box=el("details",null,"exam-suggestions"),summary=el("summary","Gợi ý giải theo chương trình lớp 6");
@@ -28,16 +28,24 @@ export function examSuggestions({el,button,field,controls,key,selection,source,p
    choice.value=row.answer==null?"":String(row.answer);
    const choices=el("ul");row.options.forEach((o,i)=>choices.append(el("li",alphabet[i]+". "+o)));
    card.append(el("h4","Câu "+row.number+" · "+row.prompt),choices,el("p",row.reason||"Chưa đủ căn cứ. Anh đối chiếu đề trước khi chọn đáp án.","meta"),field("Đáp án câu "+row.number,choice));
-   pickers.push([row,choice]);list.append(card);
+   if(row.steps?.length){
+    const steps=el("ol");row.steps.forEach(step=>steps.append(el("li",step)));
+    card.append(el("strong","Cách giải AURA gợi ý"),steps);
+   }
+   const note=el("textarea");note.maxLength=1000;note.rows=2;
+   const edit=el("details");edit.append(el("summary","Thêm hoặc sửa cách giải"),field("Cách giải câu "+row.number,note));card.append(edit);
+   pickers.push([row,choice,note]);list.append(card);
   }
   const count=out.rows.filter(r=>r.answer!=null).length;
   status.textContent=count+"/"+out.rows.length+" câu có gợi ý. "+(out.issue||"Đọc lại cùng đề gốc trước khi dùng đáp án.");
   if(!out.complete)return;
   function confirmAnswers(){
    if(pickers.some(([,pick])=>pick.value==="")){status.textContent="Còn câu chưa có đáp án. Điền đủ hoặc giữ đề ở chế độ chấm tay.";return false;}
-   const questions=pickers.map(([r,p])=>{
-    const answer=Number(p.value);
-    return {prompt:"Câu "+r.number+" · "+r.prompt,options:r.options,answer,note:r.answer===answer&&r.reason?r.reason:"Đáp án do Quản trị xác nhận."};
+   const questions=pickers.map(([r,p,n])=>{
+    const answer=Number(p.value),custom=n.value.trim(),accepted=r.answer===answer;
+    return {prompt:"Câu "+r.number+" · "+r.prompt,options:r.options,answer,
+     note:custom||(accepted&&r.reason?r.reason:"Đáp án do Quản trị xác nhận."),
+     ...(!custom&&accepted&&r.steps?.length?{steps:r.steps}:{})};
    });
    const letters=questions.map(r=>alphabet[r.answer]).join(" ");
    key.value=letters;stored={letters,questions,source:source()};indicate(true);
@@ -48,9 +56,12 @@ export function examSuggestions({el,button,field,controls,key,selection,source,p
   const publishButton=button("Xác nhận và đăng đề",async()=>{
    if(confirmAnswers())await publish();
   },true);
-  for(const [,pick] of pickers)pick.addEventListener("change",()=>{
-   if(stored&&key.value===stored.letters)key.value="";stored=null;indicate(false);status.textContent="Đã sửa đáp án. Kiểm tra lại trước khi đăng hoặc lưu nháp.";
-  });
+  for(const [,pick,note] of pickers){
+   const invalidate=()=>{
+    if(stored&&key.value===stored.letters)key.value="";stored=null;indicate(false);status.textContent="Đã chỉnh đáp án hoặc cách giải. Kiểm tra lại trước khi giao.";
+   };
+   pick.addEventListener("change",invalidate);note.addEventListener("input",invalidate);
+  }
   if(assignControls)list.append(assignControls(confirmAnswers));
   const other=el("details");
   if(assignControls){

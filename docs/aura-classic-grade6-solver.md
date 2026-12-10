@@ -22,6 +22,12 @@ Các thao tác ở cùng hồ sơ trình duyệt. Không tự đọc PDF scan, k
 - Cảnh báo khi thiếu/trùng số câu, lựa chọn không hợp lệ, ký tự đọc lỗi hoặc mục đáp án lẫn vào đề. Quản trị soát và sửa trước khi giao.
 - Học sinh có phiếu làm bài: tổng số câu, số câu đã trả lời, nút đi đến câu. PDF gốc dùng để đối chiếu. Chưa tự chuyển đề scan, Word hay tự luận.
 
+## Cách giải và kết quả
+
+Các phép tính hỗ trợ được trình bày thành từng bước, ví dụ quy đồng phân số hoặc biến đổi để tìm x. Quản trị có thể bổ sung/sửa cách giải cho từng câu trước khi giao. Nếu sửa đáp án khác gợi ý, lời giải cũ không đi theo đáp án mới. Học sinh chỉ thấy cách giải sau khi nộp, cùng lựa chọn của mình và đáp án đúng.
+
+Không tạo lời giải suy đoán khi thiếu dữ kiện hoặc ngoài dạng đang hỗ trợ.
+
 ## Bộ đọc PDF
 
 - [Mozilla PDF.js 6.5.438](https://github.com/mozilla/pdf.js/releases/tag/v6.5.438), Apache-2.0. Hai tệp build tối giản không sửa, đối chiếu byte với gói npm chính thức trước khi đưa vào `classic-20261028/vendor/pdfjs-6.5.438`.

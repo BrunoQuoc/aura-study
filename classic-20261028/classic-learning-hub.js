@@ -1,4 +1,4 @@
-import {examSuggestions} from "./classic-exam-suggestions.js?v=5";
+import {examSuggestions} from "./classic-exam-suggestions.js?v=6";
 import {pageHeader} from "./classic-page-theme.js?v=1";
 import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
 import outline from "./classic-grade6-outline.js?v=2";
@@ -391,6 +391,7 @@ function setup(){
      const li=el("li",q.prompt+" · Đáp án: "+alphabet[q.answer]+" ("+q.options[q.answer]+")");
      if(kind==="auto"||!q.options.every((o,i)=>o===alphabet[i]))li.append(el("p",q.options.map((o,i)=>alphabet[i]+". "+o).join(" · "),"meta"));
      if(q.note)li.append(el("p",q.note,"meta"));
+     if(q.steps?.length){const steps=el("ol");q.steps.forEach(step=>steps.append(el("li",step)));li.append(steps);}
      ol.append(li);
     }check.append(ol);details.append(check);
    }
@@ -739,7 +740,14 @@ function setup(){
   const review=el("ol");
   row.questions.forEach((q,i)=>{
    const correct=selected[i]===q.answer;
-   const li=el("li",(correct?"Đúng":"Chưa đúng")+" · Đáp án "+alphabet[q.answer]+(q.note?". "+q.note:""));
+   const li=el("li");
+   li.append(el("strong","Câu "+(i+1)+" · "+(correct?"Đúng":"Chưa đúng")),
+    el("p","Em chọn "+alphabet[selected[i]]+" · Đáp án đúng "+alphabet[q.answer]+". "+q.options[q.answer]));
+   if(q.note)li.append(el("p",q.note));
+   if(q.steps?.length){
+    const steps=el("ol");q.steps.forEach(step=>steps.append(el("li",step)));
+    li.append(el("strong","Cách giải"),steps);
+   }
    if(!correct){
     let href=returnRef?pathFor(returnRef):"#lop6-cac-mon";
     if(/^#toan6-bai-\d{1,2}$/.test(q.study||""))href=q.study;

@@ -128,7 +128,10 @@ function pdfOf(lines){
   await p.getByRole('radio',{name:'B. 5/6',exact:true}).check();
   await see(p,'Đã trả lời 1/2 câu');
   await p.getByRole('radio',{name:'C. 8',exact:true}).check();
+  assert.equal(await p.getByText('x = 5 + (3) = 8.',{exact:true}).count(),0);
   await click(p,'Nộp bài được giao');await see(p,'Đã chấm · 10/10 · 2/2 câu đúng');
+  await see(p,'x = 5 + (3) = 8.');
+  await see(p,'Em chọn C · Đáp án đúng C. 8');
   await p.goto(base+'student-direct.html#ket-qua-hoc-tap');
   await p.getByRole('heading',{name:'Đề chỉ giao theo hồ sơ',exact:true}).waitFor();
   assert.deepEqual(errors,[]);
