@@ -41,11 +41,21 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   const counts=Object.keys(titles).map(id=>el("span",titles[id]+" "+rows.filter(a=>status(a)===id).length,"hub-pill"));
   root.append(controls(...counts));
  }
+ async function createProfile(raw){
+  if(raw.trim().length<2)throw Error("Nhập tên có ít nhất 2 ký tự.");
+  return profileCreate(await (profilesDb??=openPilotDb().catch(e=>{profilesDb=null;throw e})),raw);
+ }
+ async function prepareAssignment(item,profileId,dueValue){
+  const learner=(await profiles()).find(p=>p.id===profileId);
+  if(!learner)throw Error("Chọn học sinh nhận đề.");
+  const now=Date.now(),due=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(dueValue)?Date.parse(dueValue+"+07:00"):NaN;
+  if(!Number.isFinite(due)||due<=now)throw Error("Hạn nộp phải sau thời điểm hiện tại.");
+  return {learner,work:{id:crypto.randomUUID(),learnerId:learner.id,itemId:item.id,title:item.title,subject:item.subject,kind:item.kind,scope:item.scope,lessonRef:lessonFor(item.lessonRef,item.subject),at:now,due,result:null}};
+ }
  function create(root,itemId=""){
   const name=el("input");name.maxLength=40;name.placeholder="Ví dụ: Học sinh thử";
   root.append(controls(field("Tên hồ sơ học sinh",name),button("Tạo hồ sơ",async()=>{
-   if(name.value.trim().length<2)throw Error("Nhập tên có ít nhất 2 ký tự.");
-   await profileCreate(await profilesDb,name.value);
+   await createProfile(name.value);
    return admin("Đã tạo hồ sơ trên trình duyệt này.",itemId);
   })));
  }
@@ -259,5 +269,5 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   }
  }
  function openRow(row){return status(row)==="late"?student(row.learnerId,"late",row.subject):open(row.id,row.learnerId)}
- return {admin,student,spotlight,context,addCard,currentProfile,results,openRow,statusText:row=>titles[status(row)]};
+ return {admin,student,spotlight,context,addCard,currentProfile,results,openRow,profiles,dateInput,createProfile,prepareAssignment,statusText:row=>titles[status(row)]};
 }

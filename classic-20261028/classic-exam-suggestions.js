@@ -1,6 +1,6 @@
-import {suggestGrade6} from "./classic-grade6-solver.js?v=1";
+import {suggestGrade6} from "./classic-grade6-solver.js?v=2";
 const alphabet="ABCD";
-export function examSuggestions({el,button,field,controls,key,selection,source,publish}){
+export function examSuggestions({el,button,field,controls,key,selection,source,publish,assignControls}){
  const box=el("details",null,"exam-suggestions"),summary=el("summary","Gợi ý giải theo chương trình lớp 6");
  const text=el("textarea");text.rows=5;text.maxLength=40000;text.placeholder="Câu 1. Tính 3/4 + 1/2\nA. 1   B. 5/4   C. 7/4   D. 1/4";
  const status=el("p",null,"meta");status.setAttribute("role","status");
@@ -47,7 +47,14 @@ export function examSuggestions({el,button,field,controls,key,selection,source,p
   for(const [,pick] of pickers)pick.addEventListener("change",()=>{
    if(stored&&key.value===stored.letters)key.value="";stored=null;indicate(false);status.textContent="Đã sửa đáp án. Kiểm tra lại trước khi đăng hoặc lưu nháp.";
   });
-  list.append(el("p","Đã kiểm tra từng câu? Đăng để học sinh làm trong Luyện đề, hoặc lưu nháp để xem lại sau.","meta"),controls(publishButton,apply));
+  if(assignControls)list.append(assignControls(confirmAnswers));
+  const other=el("details");
+  if(assignControls){
+   other.append(el("summary","Hoặc đăng vào Luyện đề / lưu nháp"),controls(publishButton,apply));
+   list.append(other);
+  }else{
+   list.append(el("p","Đã kiểm tra từng câu? Đăng để học sinh làm trong Luyện đề, hoặc lưu nháp để xem lại sau.","meta"),controls(publishButton,apply));
+  }
  }
  async function readPdf(){
   const file=source();if(!file){status.textContent="Chọn tệp PDF trước, hoặc dán câu hỏi ở dưới.";return;}
@@ -60,10 +67,15 @@ export function examSuggestions({el,button,field,controls,key,selection,source,p
   }catch(error){if(box.isConnected&&token===revision)status.textContent=error.message+" Anh có thể dán hoặc gõ câu hỏi để tạo đề làm trên web.";}
  }
  const read=button("Đọc PDF và gợi ý đáp án",readPdf,true);
+ const removeHeader=button("Bỏ phần trước Câu 1",()=>{
+  const start=text.value.match(/^[ \t]*(?:Câu[ \t]+1[ \t]*[.):–-]?|1[.)])[ \t]+/imu);
+  if(!start||!text.value.slice(0,start.index).trim()){status.textContent="Không thấy phần đầu đề cần bỏ.";return;}
+  text.value=text.value.slice(start.index);clear();render();
+ });
  text.addEventListener("input",clear);
  key.addEventListener("input",()=>{stored=null;indicate(false)});
- box.append(summary,el("p","AURA gợi ý từ ngân hàng câu hỏi và một số dạng Toán 6. PDF được đọc ngay trên trình duyệt, không gửi đi. Kiểm tra lại trước khi giao đề. Câu chưa chắc để trống. Nếu câu cần hình, bảng hoặc đoạn đọc, hãy bổ sung nội dung cần thiết vào phần chữ, hoặc dùng PDF gốc.","meta"),
-  controls(read),field("Văn bản câu hỏi để đối chiếu",text),controls(button("Gợi ý từ phần chữ",render)),status,list);
+ box.append(summary,el("p","AURA gợi ý từ ngân hàng câu hỏi và một số dạng Toán 6 (gồm tìm x dạng cộng hoặc trừ). PDF được đọc ngay trên trình duyệt, không gửi đi. Kiểm tra lại trước khi giao đề. Câu chưa chắc để trống. Nếu câu cần hình, bảng hoặc đoạn đọc, hãy bổ sung nội dung cần thiết vào phần chữ, hoặc dùng PDF gốc.","meta"),
+  controls(read),field("Văn bản câu hỏi để đối chiếu",text),controls(button("Gợi ý từ phần chữ",render),...(assignControls?[removeHeader]:[])),status,list);
  return {box,readPdf,rescope(){if(text.value.trim()){clear();render();}else if(source())void readPdf();},reset(clearText=false){clear();if(clearText)text.value="";},
   approved(){return stored&&stored.source===source()&&stored.letters===key.value?stored.questions:null;}};
 }

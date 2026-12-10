@@ -1,4 +1,4 @@
-import {examSuggestions} from "./classic-exam-suggestions.js?v=3";
+import {examSuggestions} from "./classic-exam-suggestions.js?v=4";
 import {pageHeader} from "./classic-page-theme.js?v=1";
 import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
 import outline from "./classic-grade6-outline.js?v=2";
@@ -9,7 +9,7 @@ import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=15";
 
 import {showAssignmentWeek} from "./classic-student-dashboard.js?v=2";
 import {timetableEditor} from "./classic-timetable.js";
-import {makeHomework,deadlineText} from "./classic-homework.js?v=9";
+import {makeHomework,deadlineText} from "./classic-homework.js?v=10";
 
 const subjects6=[{id:"toan",title:"Toán"},...subjects];
 const subjectName=id=>subjects6.find(s=>s.id===id)?.title??"Môn khác";
@@ -75,6 +75,16 @@ async function run(store,mode,fn){
 const all=s=>run(s,"readonly",os=>os.getAll());
 const get=(s,id)=>run(s,"readonly",os=>os.get(id));
 const add=(s,v)=>run(s,"readwrite",os=>os.add(v));
+async function addExamWithAssignment(item,work){
+ const db=await database();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(["items","work"],"readwrite");
+  tx.oncomplete=()=>resolve();
+  tx.onabort=()=>reject(Error("Không lưu được đề và bài giao. Chưa giao bài."));
+  tx.objectStore("items").add(item);
+  tx.objectStore("work").add(work);
+ });
+}
 async function changeItem(id,edit){
  const db=await database();
  return new Promise((resolve,reject)=>{
@@ -369,7 +379,7 @@ function setup(){
   if(!items.length)root.append(el("p","Chưa có đề hoặc tài liệu.","meta"));
   for(const row of items.sort((a,b)=>b.at-a.at)){
    const {title,published,kind,subject}=row;
-   const details=el("details");details.append(el("summary",title+" · "+(published?"Đang hiện cho học sinh":"Bản nháp")),
+   const details=el("details");details.append(el("summary",title+" · "+(published?"Đang hiện cho học sinh":row.assignedOnly?"Chỉ bài được giao":"Bản nháp")),
     el("p",subjectName(subject)+" · "+row.scope+" · "+labels[kind],"meta"));
    if(row.pdf)details.append(controls(button("Tải PDF gốc",()=>download(row)),
     button("Soạn bài từ PDF này",()=>window.AURA_CLASSIC_SOURCES?.composeFrom("aura-hub-"+row.id))));
@@ -487,13 +497,41 @@ function setup(){
   const key=el("textarea");key.rows=2;key.maxLength=240;key.placeholder="A C B D";
   const keyLabel=field("Đáp án trắc nghiệm theo thứ tự (không bắt buộc)",key);
   const selectedFile=()=>older.find(r=>r.id===reuse.value)?.pdf??file.files?.[0];
-  const assistant=examSuggestions({el,button,field,controls,key,selection:p.selection,source:selectedFile,publish:()=>save(true,true)});
+  let assignedProfile="",assignedDue="";
+  function assignControls(confirm){
+   const panel=el("section",null,"hub-item"),profile=select([["","Đang tải hồ sơ…"]]),due=hw.dateInput();
+   if(assignedDue)due.value=assignedDue;
+   profile.addEventListener("change",()=>{assignedProfile=profile.value;});
+   due.addEventListener("change",()=>{assignedDue=due.value;});
+   const inline=el("details"),name=el("input");name.maxLength=40;
+   const profileHint=el("p","","meta");
+   async function listProfiles(prefer){
+    const people=await hw.profiles();
+    if(!panel.isConnected)return;
+    profile.replaceChildren(option("Chọn học sinh",""),...people.map(q=>option(q.name,q.id)));
+    profile.value=people.some(q=>q.id===prefer)?prefer:people.length===1?people[0].id:"";
+    profileHint.textContent=people.length?"":"Chưa có hồ sơ. Anh có thể tạo ngay bên dưới, không mất đề đang nhập.";
+    if(!people.length)inline.open=true;
+   }
+   inline.append(el("summary","Tạo hồ sơ mới tại đây"),field("Tên học sinh mới",name),button("Tạo hồ sơ tại chỗ",async()=>{
+    const person=await hw.createProfile(name.value);
+    assignedProfile=person.id;await listProfiles(assignedProfile);name.value="";inline.open=false;
+   }));
+   panel.append(el("h4","Giao thẳng cho học sinh"),el("p","Sau khi soát đáp án, chọn hồ sơ và hạn nộp. Đề này chỉ vào Bài được giao, không vào Luyện đề.","meta"),
+    controls(field("Học sinh nhận đề ngay",profile),field("Hạn nộp đề này (giờ Việt Nam)",due)),
+    profileHint,inline,button("Xác nhận đáp án và giao bài",async()=>{
+     if(confirm())await save(true,false,{profileId:profile.value,dueValue:due.value});
+    },true));
+   void listProfiles(assignedProfile).catch(e=>{if(panel.isConnected)profileHint.textContent=e.message;});
+   return panel;
+  }
+  const assistant=examSuggestions({el,button,field,controls,key,selection:p.selection,source:selectedFile,publish:()=>save(true,true),assignControls:examOnly?assignControls:null});
   const desc=el("p","","meta"),ready=el("p",null,"meta");
   const saveWeb=button("Lưu đề làm trên web",()=>save(true));
   const saveOriginal=button("Lưu PDF làm bản nháp",()=>save(false));
   let saving=false;
   assistant.box.addEventListener("exam-conversion",e=>{
-   ready.textContent=e.detail?"Sẵn sàng lưu bản nháp làm trực tiếp.":"Soát câu hỏi và đáp án; bấm Xác nhận và đăng đề hoặc lưu bản nháp.";
+   ready.textContent=e.detail?"Đáp án đã được xác nhận.":examOnly?"Soát đáp án, rồi chọn hồ sơ ngay dưới đề để giao bài.":"Soát câu hỏi và đáp án; bấm Xác nhận và đăng đề hoặc lưu bản nháp.";
   });
   function refresh(clearText){
    assistant.reset(clearText);
@@ -513,7 +551,7 @@ function setup(){
    el("p","Chọn môn, chương và một bài cụ thể để PDF hiện trong đúng bài SGK, ở bất kỳ môn nào đang có.","meta"),controls(field("Loại tài liệu",kind),field("Tên tài liệu",title)),
    p.container,field("Tệp PDF bên ngoài (tối đa 15 MiB)",file),reuseLabel,desc,assistant.box,ready,saveWeb,
    keyLabel,saveOriginal);
-  async function save(webOnly,publish=false){
+  async function save(webOnly,publish=false,assign=null){
    if(saving)return;
    saving=true;
    try{
@@ -525,7 +563,13 @@ function setup(){
     const questions=type==="lesson"?[]:approved??keyQuestions(key.value);
     const {subject,scope,ref}=p.selection();
     const row={id:crypto.randomUUID(),at:Date.now(),kind:type,subject,scope,lessonRef:ref,title:title.value.trim()||previous?.title||f.name||"Tài liệu PDF",
-     questions,...(approved&&type!=="lesson"?{webExam:true}:{}),pdf:new Blob([f],{type:"application/pdf"}),fileName:f.name||"tai-lieu.pdf",published:publish};
+     questions,...(approved&&type!=="lesson"?{webExam:true}:{}),pdf:new Blob([f],{type:"application/pdf"}),fileName:f.name||"tai-lieu.pdf",published:publish,...(assign?{assignedOnly:true}:{})};
+    if(assign){
+     const {learner,work}=await hw.prepareAssignment(row,assign.profileId,assign.dueValue);
+     if(!root.isConnected||approved!==assistant.approved()||f!==selectedFile()||type!==kind.value)throw Error("Đề đã thay đổi. Hãy soát lại trước khi giao.");
+     await addExamWithAssignment(row,work);
+     return await adminPage("shelf","Đã giao đề cho "+learner.name+". Học sinh mở Bài được giao để làm; kết quả sẽ lưu theo hồ sơ.",ref,examOnly);
+    }
     await add("items",row);
     await adminPage("import",publish?"Đã đăng đề. Học sinh có thể làm ngay trong Luyện đề trên trình duyệt này.":approved&&type!=="lesson"?"Đã lưu đề làm trên web ở bản nháp. Mở đề vừa lưu và chọn Hiện cho học sinh.":"Đã lưu PDF làm bản nháp. Tệp vẫn nằm trên máy này.",ref,examOnly,publish?row:null);
    }finally{saving=false;}

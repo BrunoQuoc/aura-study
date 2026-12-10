@@ -87,7 +87,8 @@ function pdfOf(lines){
   await a.getByLabel('Tên tài liệu').fill('Đề trắc nghiệm đăng ngay');
   await a.getByLabel(/Tệp PDF bên ngoài/).setInputFiles({name:'de-moi.pdf',mimeType:'application/pdf',
    buffer:pdfOf(['Câu 1. Tính 1 + 1','A. 0','B. 2','C. 3','Câu 2. Tính 1 + 2','A. 1','B. 2','C. 3'])});
-  await a.getByRole('button',{name:'Xác nhận và đăng đề',exact:true}).waitFor();
+  await a.getByRole('button',{name:'Xác nhận đáp án và giao bài',exact:true}).waitFor();
+  await a.getByText('Hoặc đăng vào Luyện đề / lưu nháp',{exact:true}).click();
   await click(a,'Xác nhận và đăng đề');
   await see(a,'Đề trắc nghiệm đăng ngay · Đang hiện cho học sinh');
   await click(a,'Giao ngay đề vừa đăng');
@@ -101,6 +102,32 @@ function pdfOf(lines){
   await p.getByRole('group',{name:'Câu 2 · Tính 1 + 2'}).getByRole('radio',{name:'A. 1',exact:true}).check();
   await click(p,'Nộp bài luyện');await see(p,'Điểm: 5/10');await see(p,'Kết quả: 1/2 câu đúng.');
   await p.getByRole('heading',{name:'Xem lại đáp án',exact:true}).waitFor();
+  await a.goto(base+'admin-direct.html#de-kiem-tra');
+  await a.getByLabel('Tên tài liệu').fill('Đề chỉ giao theo hồ sơ');
+  await a.getByLabel(/Tệp PDF bên ngoài/).setInputFiles({name:'giao-thang.pdf',mimeType:'application/pdf',
+   buffer:pdfOf(['Toan 6','Câu 1. Tính 2/3 + 1/6','A. 1/2','B. 5/6','C. 1','Câu 2. Tìm x: x - 3 = 5','A. 2','B. -8','C. 8'])});
+  await a.getByText(/Còn chữ trước Câu 1/).waitFor();
+  await click(a,'Bỏ phần trước Câu 1');
+  await a.getByLabel('Học sinh nhận đề ngay').selectOption({label:'Hồ sơ QA giải đề'});
+  assert.equal(await a.getByLabel('Đáp án câu 1',{exact:true}).inputValue(),'1');
+  assert.equal(await a.getByLabel('Đáp án câu 2',{exact:true}).inputValue(),'2');
+  await a.getByLabel('Hạn nộp đề này (giờ Việt Nam)').fill('2026-12-08T21:00');
+  await click(a,'Xác nhận đáp án và giao bài');
+  await see(a,'Hạn nộp phải sau thời điểm hiện tại.');
+  await a.getByLabel('Hạn nộp đề này (giờ Việt Nam)').fill('2026-12-09T21:00');
+  await click(a,'Xác nhận đáp án và giao bài');
+  await see(a,'Đề chỉ giao theo hồ sơ · Chỉ bài được giao');
+  await p.goto(base+'student-direct.html#thu-vien-de-luyen');
+  await p.reload();
+  await p.getByRole('button',{name:'Làm bài · Đề trắc nghiệm đăng ngay',exact:true}).waitFor();
+  assert.equal(await p.getByRole('button',{name:'Làm bài · Đề chỉ giao theo hồ sơ',exact:true}).count(),0);
+  await p.goto(base+'student-direct.html#bai-duoc-giao');
+  await click(p,'Làm bài · Đề chỉ giao theo hồ sơ');
+  await p.getByRole('radio',{name:'B. 5/6',exact:true}).check();
+  await p.getByRole('radio',{name:'C. 8',exact:true}).check();
+  await click(p,'Nộp bài được giao');await see(p,'Đã chấm · 10/10 · 2/2 câu đúng');
+  await p.goto(base+'student-direct.html#ket-qua-hoc-tap');
+  await p.getByRole('heading',{name:'Đề chỉ giao theo hồ sơ',exact:true}).waitFor();
   assert.deepEqual(errors,[]);
   console.log('PASS: digital PDF read locally using two verified scripts, automatic conversion, manually verified choices, rejection before review, draft isolation, assignment, 10/10 grading without downloading the PDF, scan with manual transcription, and one-step publishing and immediate 5/10 practice feedback.');
  }finally{await browser.close()}

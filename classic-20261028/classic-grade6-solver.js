@@ -72,8 +72,18 @@ function exact(value){
  const r=sum();if(i!==t.length)throw Error("unsupported");return r;
 }
 const labelQ=/[?]\s*$/;
+function findX(question){
+ const m=question.match(/^Tìm\s+x(?:\s+biết)?\s*:?\s*x\s*([+−–-])\s*([+−-]?\d{1,6}(?:\/\d{1,6}|[,.]\d{1,6})?)\s*=\s*([+−-]?\d{1,6}(?:\/\d{1,6}|[,.]\d{1,6})?)$/iu);
+ if(!m)return null;
+ const [,op,a,b]=m;
+ const value=exact("(" + b + ")" + (op==="+"?"-":"+") + "(" + a + ")");
+ const answer=value[1]===1n?String(value[0]):value[0]+"/"+value[1];
+ return {value,reason:"Thực hiện cùng phép "+(op==="+"?"trừ":"cộng")+" "+a+" ở hai vế, được x = "+answer+"."};
+}
 function mathAnswer(prompt){
  const question=prompt.replace(labelQ,"").trim();
+ const x=findX(question);
+ if(x)return x;
  const named=question.match(/^(ƯCLN|UCLN|BCNN)\s*(?:\(\s*(\d{1,6})\s*[,;]\s*(\d{1,6})\s*\)|của\s+(\d{1,6})\s+và\s+(\d{1,6}))(?:\s+là)?\s*[.:]?$/iu);
  if(named){
   const a=BigInt(named[2]??named[4]),b=BigInt(named[3]??named[5]);

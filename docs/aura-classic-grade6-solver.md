@@ -8,6 +8,14 @@
 
 Đọc PDF tại chỗ, tối đa 15 MiB, 30 trang, 40.000 ký tự. Bản sao dữ liệu Classic vẫn trên cùng trình duyệt; không đổi cơ chế đăng nhập, đồng bộ hoặc ảnh minh họa.
 
+## Giao ngay từ đề PDF
+
+Trong Quản trị, mở **Đề & kiểm tra → Nhập đề PDF**. Chọn môn và tệp. Với đề có tiêu đề trước câu 1, có thể dùng **Bỏ phần trước Câu 1** sau khi kiểm tra phần đó không chứa dữ kiện cần thiết. AURA tự gợi ý một số dạng Toán 6, bao gồm tìm x dạng cộng/trừ; các câu chưa chắc để trống.
+
+Soát nội dung, xác nhận đáp án, chọn hồ sơ và hạn nộp, rồi bấm **Xác nhận đáp án và giao bài**. Nếu chưa có hồ sơ, tạo ngay bên dưới câu hỏi, không cần nhập đề lại. Học sinh mở **Bài được giao**, nộp rồi xem điểm của hồ sơ ở **Kết quả**. Không cần đăng vào **Luyện đề**; nhánh đăng luyện hoặc lưu nháp vẫn dùng được riêng.
+
+Các thao tác ở cùng hồ sơ trình duyệt. Không tự đọc PDF scan, không tự giải câu hỏi cần hình hoặc dữ kiện bị thiếu.
+
 ## Bộ đọc PDF
 
 - [Mozilla PDF.js 6.5.438](https://github.com/mozilla/pdf.js/releases/tag/v6.5.438), Apache-2.0. Hai tệp build tối giản không sửa, đối chiếu byte với gói npm chính thức trước khi đưa vào `classic-20261028/vendor/pdfjs-6.5.438`.
