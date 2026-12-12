@@ -1,3 +1,4 @@
+import {isMixed,canAssign,scoreMixed,mixedNote} from "./classic-mixed-exam.js?v=1";
 import {openPilotDb,listLocal,profileCreate} from "./classic-assignment-store.js";
 
 const VN="Asia/Ho_Chi_Minh";
@@ -46,6 +47,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   return profileCreate(await (profilesDb??=openPilotDb().catch(e=>{profilesDb=null;throw e})),raw);
  }
  async function prepareAssignment(item,profileId,dueValue){
+  if(!canAssign(item))throw Error("Chuyên đề chỉ dùng để tự luyện.");
   const learner=(await profiles()).find(p=>p.id===profileId);
   if(!learner)throw Error("Chọn học sinh nhận đề.");
   const now=Date.now(),due=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(dueValue)?Date.parse(dueValue+"+07:00"):NaN;
@@ -67,7 +69,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
   root.append(controls(button("Tạo hồ sơ học sinh",()=>go("hw-profile")),button("Đến mục giao bài",()=>go("hw-assign")),button("Đến mục chấm điểm",()=>go("hw-grade")),button("Xếp thời khóa biểu",openTimetable)));
   const [items,people,rows]=await Promise.all([all("items"),profiles(),all("work")]);
   if(!root.isConnected)return;
-  const exams=items.filter(x=>x.kind!=="lesson"&&x.published).sort((a,b)=>b.at-a.at);
+  const exams=items.filter(x=>x.kind!=="lesson"&&x.published&&canAssign(x)).sort((a,b)=>b.at-a.at);
   root.append(el("p","Chọn đề đã hiện cho học sinh, chọn hồ sơ, rồi đặt hạn theo giờ Việt Nam. Chỉ lưu trên trình duyệt này.","meta"));
   root.append(heading("Hồ sơ học sinh","hw-profile"));
   create(root,itemId);
@@ -97,7 +99,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
      const p=people.find(x=>x.id===person.value);
      if(!p)throw Error("Chọn học sinh nhận đề.");
      const item=await get("items",exam.value);
-     if(!item?.published||item.kind==="lesson")throw Error("Đề không còn sẵn sàng để giao.");
+     if(!item?.published||item.kind==="lesson"||!canAssign(item))throw Error("Đề không còn sẵn sàng để giao.");
      const now=Date.now(),until=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(due.value)?Date.parse(due.value+"+07:00"):NaN;
      if(!Number.isFinite(until)||until<=now)throw Error("Hạn nộp phải sau thời điểm hiện tại.");
      await add("work",{id:crypto.randomUUID(),learnerId:p.id,itemId:item.id,title:item.title,subject:item.subject,kind:item.kind,scope:item.scope,lessonRef:lessonFor(item.lessonRef,item.subject),at:now,due:until,result:null});
@@ -124,14 +126,14 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
     const answer=el("details");const note=el("p",row.result.submittedNote,"hub-answer");
     answer.append(el("summary","Xem bài nộp"),note);n.append(answer);
     if(row.result.score==null){
-     const score=el("input");score.type="number";score.min="0";score.max="10";score.step="0.1";
+     const score=el("input");score.type="number";score.min=String(row.result.mixed?.earned??0);score.max=String(row.result.mixed?row.result.mixed.earned+row.result.mixed.manualMax:10);score.step=row.result.mixed?"0.25":"0.1";
      const feedback=el("textarea");feedback.maxLength=500;feedback.rows=2;
      n.append(controls(field("Điểm /10 · "+row.title,score),field("Nhận xét · "+row.title,feedback),button("Lưu điểm · "+row.title,async()=>{
       const value=Number(score.value);
-      if(score.value===""||!Number.isFinite(value)||value<0||value>10)throw Error("Nhập điểm từ 0 đến 10.");
+      if(score.value===""||!Number.isFinite(value)||value<Number(score.min)||value>Number(score.max))throw Error("Nhập tổng điểm từ "+score.min+" đến "+score.max+".");
       await update(row.id,live=>{
        if(!live?.result||live.result.score!=null)throw Error("Bài này đã được chấm hoặc chưa nộp.");
-       return {...live,result:{...live.result,score:Math.round(value*10)/10,feedback:feedback.value.trim().slice(0,500)}};
+       return {...live,result:{...live.result,score:live.result.mixed?Math.round(value*100)/100:Math.round(value*10)/10,feedback:feedback.value.trim().slice(0,500)}};
       });
       return admin("Đã chấm bài.");
      })));
@@ -239,7 +241,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
     const at=Date.now();
     if(at>=live.due)throw Error("Đã hết hạn nộp bài.");
     const result={at};
-    if(item.questions.length){
+    if(isMixed(item)){const r=scoreMixed(item,selected);result.mixed=r;result.correct=r.correct;result.total=r.total;result.submittedNote=mixedNote(item,r);if(!r.manualMax)result.score=r.earned;}else if(item.questions.length){
      if(!Array.isArray(selected)||selected.length!==item.questions.length||selected.some((v,i)=>!Number.isInteger(v)||v<0||v>=item.questions[i].options.length))throw Error("Cần trả lời hết các câu.");
      result.selected=selected;
      result.correct=item.questions.filter((q,i)=>q.answer===selected[i]).length;
@@ -254,7 +256,7 @@ export function makeHomework({db,all,add,get,el,select,field,button,controls,pag
    return open(id,learnerId);
   }
   if(!row.result&&status(row)==="late")throw Error("Đã hết hạn nộp bài.");
-  if(item.questions.length)return showQuiz(item,{row,back,submit},ref);
+  if(item.questions.length||isMixed(item))return showQuiz(item,{row,back,submit},ref);
   const {root}=page(row.title);
   root.append(controls(button("Về bài được giao",back),button("Tải PDF đề gốc",()=>download(item))));
   if(ref)root.append(button("Về bài SGK",()=>showLesson(ref)));

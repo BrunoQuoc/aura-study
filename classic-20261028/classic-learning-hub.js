@@ -1,3 +1,4 @@
+import {isMixed,canAssign,mixedPreview,importMixed,renderMixed} from "./classic-mixed-exam.js?v=1";
 import {examSuggestions} from "./classic-exam-suggestions.js?v=6";
 import {pageHeader} from "./classic-page-theme.js?v=1";
 import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
@@ -9,7 +10,7 @@ import {quiz as fractionQuiz} from "./classic-guided-math6.js?v=15";
 
 import {showAssignmentWeek} from "./classic-student-dashboard.js?v=2";
 import {timetableEditor} from "./classic-timetable.js";
-import {makeHomework,deadlineText} from "./classic-homework.js?v=10";
+import {makeHomework,deadlineText} from "./classic-homework.js?v=11";
 
 const subjects6=[{id:"toan",title:"Toán"},...subjects];
 const subjectName=id=>subjects6.find(s=>s.id===id)?.title??"Môn khác";
@@ -371,7 +372,9 @@ function setup(){
    root.append(old);
   }
   if(mode==="auto")autoEditor(root,ref,examOnly);
-  if(mode==="import")importEditor(root,ref,examOnly);
+  if(mode==="import"){importEditor(root,ref,examOnly);
+ const pack=el("input");pack.type="file";pack.accept=".json,application/json";
+ root.append(el("h3","Nhập bộ đề Toán 6 HKI đã chuẩn hóa"),el("p","Nhập cục bộ 7 đề, 7 chuyên đề và bài bổ sung dưới dạng nháp; không ghi đè dữ liệu.","meta"),field("Gói JSON Toán 6 HKI",pack),button("Nhập bộ đề làm bản nháp",async()=>{const r=await importMixed(pack.files?.[0],database);await adminPage("shelf","Đã thêm "+r.added+" học liệu; bỏ qua "+r.skipped+" mục đã tồn tại.",ref,examOnly)},true));}
   const [saved,attempts]=await Promise.all([all("items"),all("attempts")]);
   const items=examOnly?saved.filter(x=>x.kind!=="lesson"):saved;
   if(token!==view||!root.isConnected)return;
@@ -384,6 +387,7 @@ function setup(){
    if(row.pdf)details.append(controls(button("Tải PDF gốc",()=>download(row)),
     button("Soạn bài từ PDF này",()=>window.AURA_CLASSIC_SOURCES?.composeFrom("aura-hub-"+row.id))));
    if(isWebExam(row))details.append(el("p","Làm trực tiếp trên web · "+row.questions.length+" câu","meta"));
+   if(isMixed(row))details.append(mixedPreview(row,el));
    if(row.questions.length){
     const check=el("details");check.append(el("summary","Xem câu hỏi và đáp án"));
     const ol=el("ol");
@@ -397,9 +401,9 @@ function setup(){
    }
    details.append(button(published?"Thu về bản nháp":"Hiện cho học sinh",async()=>{
     const updated=await changeItem(row.id,live=>({...live,published:!published}));
-    await adminPage(mode,updated.published?"Đã hiện cho học sinh trên trình duyệt này.":"Đã thu về bản nháp.",ref,examOnly,updated.published&&kind!=="lesson"?updated:null);
+    await adminPage(mode,updated.published?"Đã hiện cho học sinh trên trình duyệt này.":"Đã thu về bản nháp.",ref,examOnly,updated.published&&kind!=="lesson"&&canAssign(updated)?updated:null);
    },!published));
-   if(published&&kind!=="lesson")details.append(button("Giao đề này",()=>goAssign(row.id)),
+   if(published&&kind!=="lesson"&&canAssign(row))details.append(button("Giao đề này",()=>goAssign(row.id)),
     el("p","Thu về bản nháp chỉ ẩn khỏi kho tự luyện; không hủy bài đã giao.","meta"));
    attachmentEditor(details,row,mode,ref,examOnly);
    const last=attempts.filter(a=>a.forId===row.id).sort((a,b)=>b.at-a.at)[0];
@@ -653,7 +657,7 @@ function setup(){
      const actions=controls();
      if(r.pdf)actions.append(button("Tải PDF · "+r.title,()=>download(r)));
      if(ref)actions.append(button("Mở bài học liên quan",()=>showLesson(ref)));
-     if(r.questions.length)actions.append(button("Làm bài · "+r.title,()=>take(r,null,ref),true));
+     if(r.questions.length||isMixed(r))actions.append(button("Làm bài · "+r.title,()=>take(r,null,ref),true));
      article.append(actions);group.append(article);count++;
     }
     if(section==="materials"&&!subject.value)for(const r of published){
@@ -771,7 +775,8 @@ function setup(){
    const original=el("details");original.append(el("summary","PDF gốc để đối chiếu (nếu cần)"),button("Tải PDF đề gốc",()=>download(row)));
    root.append(original);
   }else if(row.pdf)root.append(el("p","Đọc đề trong PDF rồi chọn đáp án dưới đây.","meta"),button("Tải PDF đề gốc",()=>download(row)));
-  const result=assignment?.row.result;
+  if(isMixed(row))return renderMixed({root,row,assignment,el,button,controls,msg,back:()=>studentPage(row.subject,"exams",true),restart:r=>take(r,null,returnRef),save:async r=>{const current=await get("items",row.id);if(!current?.published)throw Error("Đề đã được thu về.");await add("attempts",{id:crypto.randomUUID(),forId:row.id,at:Date.now(),correct:r.correct,total:r.total,mixed:r,questionIds:row.mixedQuestions.map(q=>q.id)})}});
+ const result=assignment?.row.result;
   if(result){
    root.append(el("p","Đã chấm · "+result.score+"/10 · "+result.correct+"/"+result.total+" câu đúng"));
    reviewFor(root,row,result.selected,returnRef);return;

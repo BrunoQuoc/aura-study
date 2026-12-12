@@ -1,0 +1,2 @@
+# Toán 6 HKI – staging Classic
+Admin → Thư viện → Nhập PDF bên ngoài → Nhập bộ đề Toán 6 HKI đã chuẩn hóa. Gói JSON cục bộ gồm 171 câu/ý, 7 đề, 7 chuyên đề, 3 bài bổ sung. 15 học liệu lưu nháp; Hiện cho học sinh sau kiểm tra. Nhập lại bỏ qua mã cũ. Student → Luyện đề; 7 đề chính có thể giao cho hồ sơ; tự luận Admin chấm điểm tổng. Đề 2 tối đa 9,75 vì hình mờ. Không commit nội dung đề hoặc hồ sơ. Dùng stores hiện có. Chưa QA thực tế, chưa tích hợp đồng hồ, lưu bài đang làm, báo cáo chuyên đề từ HTML cũ. Không deploy.
