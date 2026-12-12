@@ -16,13 +16,14 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   function click(t,name){return t.getByRole('button',{name,exact:true}).click()}
   const start=p.locator('[data-study-start]');
   const label=()=>start.textContent();
-  const work=()=>p.locator('[data-study-nav=assignments]');
+  const work=()=>p.getByRole('button',{name:'Xem tất cả bài được giao',exact:true});
   await p.goto(base+'student-direct.html');
-  await p.getByText(/Chưa có hồ sơ trên máy này/).waitFor();
+  await start.waitFor();
+  assert.equal(await p.locator('.study-pending').isVisible(),false);
   assert.equal(await label(),'Chọn môn học');
   assert.equal(await p.getByText('Bắt đầu học Toán',{exact:true}).count(),0);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  assert.equal(await p.locator('.mobilebar').evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length),6);
+  assert.equal(await p.locator('.mobilebar').evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length),3);
   await start.click();await p.getByRole('heading',{name:'Bài học lớp 6 theo môn'}).waitFor();
   await a.goto(base+'admin-direct.html#de-va-hoc-lieu');
   async function make(title,subject,number){
@@ -62,6 +63,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   async function choose(name){await work().click();await p.getByLabel('Hồ sơ xem bài').selectOption({label:name});await p.getByRole('heading',{name:'Luyện Tiếng Anh cả chủ đề'}).waitFor();await click(p,'Về trang chủ')}
   await choose('Học sinh A');
+  await p.getByText('Lịch học, kết quả và thư viện',{exact:true}).click();
   await p.locator('.aura-home-metric strong').first().filter({hasText:'2'}).waitFor();
   assert.deepEqual(await p.locator('.aura-home-metric strong').allTextContents(),['2','0','—']);
   const week=p.locator('.study-week');
@@ -73,7 +75,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await click(p,'Tuần sau');
   await week.getByText('Không có bài đến hạn trong tuần này.',{exact:true}).waitFor();
   await click(p,'Tuần này');
-  await p.locator('[data-study-nav=assignments]').click();
+  await p.locator('[data-study-nav=study-practice]').click();await p.getByRole('button',{name:'Mở bài được giao',exact:true}).click();
   await p.getByLabel('Lọc bài theo môn').selectOption('khtn');
   await p.getByRole('heading',{name:'Luyện Khoa học bài 1',exact:true}).waitFor();
   assert.equal(await p.getByRole('heading',{name:'Luyện Tiếng Anh cả chủ đề',exact:true}).count(),0);
@@ -92,7 +94,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await click(p,'Nộp bài được giao');
   await p.getByText(/^Đã chấm · /).waitFor();
   await click(p,'Về bài SGK');await area.getByText('Đã chấm',{exact:true}).waitFor();
-  await p.locator('[data-study-nav=history]').click();
+  await p.locator('[data-study-nav=home]').click();
+  await p.getByText('Lịch học, kết quả và thư viện',{exact:true}).click();await click(p,'Xem kết quả');
   await p.getByRole('heading',{name:'Kết quả học tập',exact:true}).waitFor();
   await p.getByText(/^1 bài đã chấm · 0 bài chờ chấm/).waitFor();
   await p.getByLabel('Hồ sơ xem kết quả').selectOption({label:'Học sinh B'});
@@ -114,6 +117,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   await desktop.goto(base+'student-direct.html');
   const shots=process.env.AURA_QA_SNAPSHOTS;
   if(shots){
+   await desktop.getByText('Lịch học, kết quả và thư viện',{exact:true}).click();
    await desktop.locator('.aura-home-metric strong').first().filter({hasText:'1'}).waitFor();
    await desktop.screenshot({path:shots+'/desktop.png',fullPage:true});
    await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));

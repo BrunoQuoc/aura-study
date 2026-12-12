@@ -1,4 +1,4 @@
-import {examSuggestions} from "./classic-exam-suggestions.js?v=6";
+import {examSuggestions} from "./classic-exam-suggestions.js?v=7";
 import {pageHeader} from "./classic-page-theme.js?v=1";
 import {subjects,content} from "./classic-grade6-subjects-data.js?v=3";
 import outline from "./classic-grade6-outline.js?v=2";
@@ -142,7 +142,7 @@ function setup(){
  const hw=makeHomework({isAdmin,db:database,all,add,get,el,select,field,button,controls,page,download,subjectName,subjects6,labels,showQuiz:take,openTimetable,lessonFor,study,showLesson});
  const screens={
   "Kho đề & học liệu lớp 6":["THƯ VIỆN","library","Lưu PDF, quản lý nguồn học liệu và gắn tài liệu vào bài học."],
-  "Đề & kiểm tra":["ĐỀ & KIỂM TRA","edit","Nhập hoặc tạo đề, kiểm tra đáp án, đăng luyện hoặc giao theo hồ sơ."],
+  "Đề & kiểm tra":["ĐỀ & KIỂM TRA","edit","Tải PDF, rà đáp án rồi đăng để bé làm trực tiếp trên web."],
   "Thư viện lớp 6":["THƯ VIỆN","library","Tìm sách giáo khoa và tài liệu ôn theo môn hoặc tên bài."],
   "Luyện đề":["LUYỆN TẬP","edit","Đề tự luyện không có hạn nộp. Bài cần nộp nằm ở mục Bài được giao."],
   "Bài được giao":["BÀI ĐƯỢC GIAO","tasks","Mở bài cần làm, xem hạn nộp hoặc xem lại bài đã nộp."],
@@ -229,11 +229,11 @@ function setup(){
    entry.className="hub aura-admin-overview";
    const banner=el("header",null,"aura-home-banner");
    const intro=el("div",null,"aura-home-intro");
-   intro.append(el("p","AURA STUDY  /  LỚP 6","aura-home-eyebrow"),el("h1","Tổng quan quản trị"),
-    el("p","Anh muốn làm gì hôm nay? Chọn thẳng việc cần làm, không phải đi qua Thư viện để tạo đề.","study-start-hint"));
+   intro.append(el("p","AURA STUDY  /  LỚP 6","aura-home-eyebrow"),el("h1","Chuẩn bị đề cho bé"),
+    el("p","Đăng đề vào Luyện đề để bé làm ngay. Không cần tạo hồ sơ hay đặt hạn nộp nếu chỉ tự luyện.","study-start-hint"));
    const panel=el("aside",null,"aura-home-recent");
-   panel.append(el("p","ĐỀ KIỂM TRA","inside-card-label"),el("h2","Tải đề và giao bài"),
-    el("p","Tách câu hỏi từ PDF trắc nghiệm có chữ, soát đáp án rồi đăng. Có thể giao ngay đề đó cho một hồ sơ."),
+   panel.append(el("p","ĐỀ KIỂM TRA","inside-card-label"),el("h2","Thêm đề luyện"),
+    el("p","Tải PDF trắc nghiệm có chữ, kiểm tra đáp án rồi đăng."),
     button("Nhập đề PDF",()=>window.AURA_ADMIN_EXAMS(),true));
    banner.append(intro,panel);entry.append(banner,status);
    function step(n,title,description,label,go){
@@ -246,7 +246,10 @@ function setup(){
     step("02","Soạn bài giảng","Viết, sửa và phát hành bài học từ học liệu đã lưu.","Mở Soạn bài",()=>window.AURA_ADMIN_WORKSPACE.compose()),
     step("03","Học sinh & kết quả","Tạo hồ sơ, theo dõi bài đã nộp, điểm và nhận xét.","Mở Hồ sơ & giao bài",()=>window.AURA_ADMIN_WORKSPACE.assign()));
    const backupLink=el("a","Sao lưu và khôi phục","btn soft");backupLink.href="./local-backup.html";
-   entry.append(steps,controls(button("Xếp thời khóa biểu",openTimetable),backupLink));
+   entry.append(controls(button("Hồ sơ & kết quả",()=>window.AURA_ADMIN_WORKSPACE.assign())));
+   const advanced=el("details",null,"study-more");
+   advanced.append(el("summary","Công cụ khác"),steps,controls(button("Xếp thời khóa biểu",openTimetable),backupLink));
+   entry.append(advanced);
    const legacy=app.querySelector("#classic-assignment-entry button");
    const tools=el("details",null,"study-more");
    tools.append(el("summary","Công cụ cũ và hướng dẫn"),controls(
@@ -254,7 +257,7 @@ function setup(){
     button("Tạo đề từ bản cũ",()=>window.generator()),
     button("Kết quả từ bản cũ",()=>window.history()),
     button("Hướng dẫn",()=>window.guide()),button("Sao lưu điểm bản cũ",()=>window.backup()),button("Khôi phục điểm bản cũ",()=>window.restoreBackup())));
-   entry.append(tools);app.replaceChildren(entry);return;
+   advanced.append(tools);app.replaceChildren(entry);return;
   }
   entry.className="hub aura-overview";
   let next;
@@ -263,9 +266,10 @@ function setup(){
   const start=button("Chọn môn học",()=>next?study(next):openCatalog());
   start.className="btn white";start.dataset.studyStart="";start.disabled=true;
   const extra=button("Xem tất cả môn",openCatalog);extra.hidden=true;
+  const exams=button("Làm đề thi",()=>openLibrary("exams"));exams.className="btn white";
   const hint=el("p","Chọn môn, mở bài và luyện ngay sau khi học.","study-start-hint");
   intro.append(el("p","AURA STUDY  /  LỚP 6","aura-home-eyebrow"),el("h1","Hôm nay mình học gì?"),
-   hint,controls(start,extra));
+   hint,controls(start,exams,extra));
   const aside=el("div",null,"aura-home-recent");
   const empty=el("div",null,"aura-home-no-recent");
   empty.append(el("h2","Học tiếp"),el("p","Bài em vừa mở sẽ hiện ở đây để lần sau quay lại nhanh."));
@@ -280,12 +284,8 @@ function setup(){
   const average=metric("Điểm trung bình","Chỉ tính bài đã chấm");
   const metrics=el("section",null,"aura-home-metrics");metrics.setAttribute("aria-label","Tóm tắt bài được giao");
   metrics.append(pending.box,handed.box,average.box);
-  const today=el("section",null,"hub-today study-pending");today.append(el("h2","Bài tập cần làm"));
+  const today=el("section",null,"hub-today study-pending");today.hidden=true;today.append(el("h2","Bài tập cần làm"));
   const week=el("section",null,"study-week");
-  const grid=el("div",null,"study-overview-grid");
-  grid.append(today,week);
-  const learning=el("section",null,"aura-home-section");
-  learning.append(grid);
   const courses=el("section",null,"aura-home-section");
   const courseGrid=el("div",null,"aura-course-grid");
   const glyph=["∑","V","EN","✧","◎","⚖","⌘","⚙"];
@@ -297,9 +297,13 @@ function setup(){
    tile.replaceChildren(mark,el("strong",subject.title),arrow);courseGrid.append(tile);
   }
   courses.append(el("h2","Môn học lớp 6"),el("p","Chọn môn để mở các chương và bài học.","meta"),courseGrid);
-  entry.append(banner,metrics,learning,courses,status);app.replaceChildren(entry);
+  const more=el("details",null,"study-more");
+  more.append(el("summary","Lịch học, kết quả và thư viện"),metrics,week,controls(
+   button("Xem kết quả",results),button("Mở Thư viện",()=>openLibrary("books"))),courses);
+  entry.append(banner,today,more,status);app.replaceChildren(entry);
   mountResume(resume,empty);
   hw.spotlight(today,(row,data)=>{
+   today.hidden=!data.people.length;
    if(data.id){
     const graded=data.rows.filter(r=>Number.isFinite(r.result?.score));
     pending.value.textContent=String(data.rows.filter(r=>hw.statusText(r)==="Chưa làm").length);
@@ -359,11 +363,16 @@ function setup(){
   window.setActive?.(examOnly?"exams":"library");
   if(justPublished){
    const next=el("section",null,"hub-item");
-   next.append(el("strong",justPublished.title),el("p","Đề đã có trong Luyện đề. Nếu cần ghi điểm theo hồ sơ, giao chính đề này cho học sinh.","meta"),
-    button("Giao ngay đề vừa đăng",()=>goAssign(justPublished.id),true));
+   const studentLink=el("a","Mở Luyện đề bên Học sinh","btn primary");studentLink.href="student-direct.html#thu-vien-de-luyen";
+   next.append(el("strong",justPublished.title),el("p","Bé có thể làm ngay trong Luyện đề trên trình duyệt này.","meta"),
+    controls(studentLink,button("Giao ngay đề vừa đăng",()=>goAssign(justPublished.id))));
    root.append(next);
   }
-  root.append(adminTabs(mode,ref,examOnly));
+  if(examOnly&&mode==="import"){
+   const other=el("details",null,"study-more");other.append(el("summary","Đề đã lưu và tạo đề từ ngân hàng"),
+    controls(button("Đề đã lưu",()=>adminPage("shelf","",ref,true)),button("Tạo từ ngân hàng",()=>adminPage("auto","",ref,true))));
+   root.append(other);
+  }else root.append(adminTabs(mode,ref,examOnly));
   if(mode==="shelf"&&!examOnly&&window.AURA_CLASSIC_SOURCES){
    const old=el("details");old.append(el("summary","Nguồn đã lưu và soạn bài"),controls(
     button("Kho PDF nguồn cũ",()=>window.AURA_CLASSIC_SOURCES.openSourceShelf()),
@@ -375,8 +384,10 @@ function setup(){
   const [saved,attempts]=await Promise.all([all("items"),all("attempts")]);
   const items=examOnly?saved.filter(x=>x.kind!=="lesson"):saved;
   if(token!==view||!root.isConnected)return;
-  root.append(el("h3","Đã lưu trên máy này"));
-  if(!items.length)root.append(el("p","Chưa có đề hoặc tài liệu.","meta"));
+  const savedList=examOnly&&mode==="import"?el("details",null,"study-more"):root;
+  if(savedList!==root){savedList.open=!!justPublished;savedList.append(el("summary","Đề trên trình duyệt này ("+items.length+")"));root.append(savedList);}
+  else root.append(el("h3","Đã lưu trên máy này"));
+  if(!items.length)savedList.append(el("p","Chưa có đề hoặc tài liệu.","meta"));
   for(const row of items.sort((a,b)=>b.at-a.at)){
    const {title,published,kind,subject}=row;
    const details=el("details");details.append(el("summary",title+" · "+(published?"Đang hiện cho học sinh":row.assignedOnly?"Chỉ bài được giao":"Bản nháp")),
@@ -404,7 +415,7 @@ function setup(){
    attachmentEditor(details,row,mode,ref,examOnly);
    const last=attempts.filter(a=>a.forId===row.id).sort((a,b)=>b.at-a.at)[0];
    if(last)details.append(el("p","Lượt làm gần nhất trên máy: "+last.correct+"/"+last.total+" · "+localDate(last.at),"meta"));
-   root.append(details);
+   savedList.append(details);
   }
   msg.textContent=notice;
  }
@@ -532,7 +543,7 @@ function setup(){
   const saveOriginal=button("Lưu PDF làm bản nháp",()=>save(false));
   let saving=false;
   assistant.box.addEventListener("exam-conversion",e=>{
-   ready.textContent=e.detail?"Đáp án đã được xác nhận.":examOnly?"Soát đáp án, rồi chọn hồ sơ ngay dưới đề để giao bài.":"Soát câu hỏi và đáp án; bấm Xác nhận và đăng đề hoặc lưu bản nháp.";
+   ready.textContent=e.detail?"Đáp án đã được xác nhận.":examOnly?"Rà đáp án, rồi đăng vào Luyện đề. Chỉ chọn hồ sơ nếu muốn giao riêng.":"Soát câu hỏi và đáp án; bấm Xác nhận và đăng đề hoặc lưu bản nháp.";
   });
   function refresh(clearText){
    assistant.reset(clearText);
@@ -548,10 +559,16 @@ function setup(){
    refresh(true);
   }
   kind.onchange=explain;explain();
-  root.append(el("h3","Thêm đề thi, bài kiểm tra hoặc bài giảng PDF"),
+  const pdfLabel=field("Tệp PDF bên ngoài (tối đa 15 MiB)",file);
+  if(examOnly){
+   const subjectField=p.container.firstElementChild;
+   const details=el("details",null,"study-more");
+   details.append(el("summary","Tùy chọn đề: tên, chương, PDF đã lưu và bản nháp"),
+    controls(field("Loại tài liệu",kind),field("Tên tài liệu",title)),p.container,reuseLabel,keyLabel,controls(saveWeb,saveOriginal));
+   root.append(el("h3","1. Tải đề PDF"),pdfLabel,controls(subjectField),desc,details,el("h3","2. Rà đáp án và đăng"),assistant.box,ready);
+  }else root.append(el("h3","Thêm đề thi, bài kiểm tra hoặc bài giảng PDF"),
    el("p","Chọn môn, chương và một bài cụ thể để PDF hiện trong đúng bài SGK, ở bất kỳ môn nào đang có.","meta"),controls(field("Loại tài liệu",kind),field("Tên tài liệu",title)),
-   p.container,field("Tệp PDF bên ngoài (tối đa 15 MiB)",file),reuseLabel,desc,assistant.box,ready,saveWeb,
-   keyLabel,saveOriginal);
+   p.container,pdfLabel,reuseLabel,desc,assistant.box,ready,saveWeb,keyLabel,saveOriginal);
   async function save(webOnly,publish=false,assign=null){
    if(saving)return;
    saving=true;
@@ -585,7 +602,7 @@ function setup(){
   const subject=select([["","Tất cả các môn"],...subjects6.map(s=>[s.id,s.title])]);subject.value=initialSubject;
   const query=el("input");query.type="search";query.placeholder="Tên, chương hoặc bài…";
   let tab=initialTab,items=[],published=[],pending=true;
-  root.append(...(practice?[]:[navigation]),filters,shelf);
+  root.append(...(practice?[controls(button("Mở bài được giao",assignments))]:[navigation]),filters,shelf);
   const tabs=Object.entries(libraryTabs).map(([value,name])=>{
    const control=button(name,()=>{
     if(value==="exams")return openLibrary("exams");

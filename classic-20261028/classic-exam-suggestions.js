@@ -62,10 +62,9 @@ export function examSuggestions({el,button,field,controls,key,selection,source,p
    };
    pick.addEventListener("change",invalidate);note.addEventListener("input",invalidate);
   }
-  if(assignControls)list.append(assignControls(confirmAnswers));
-  const other=el("details");
   if(assignControls){
-   other.append(el("summary","Hoặc đăng vào Luyện đề / lưu nháp"),controls(publishButton,apply));
+   list.append(el("p","Đăng để bé làm ngay trong Luyện đề. Không cần hồ sơ hoặc hạn nộp.","meta"),controls(publishButton));
+   const other=el("details");other.append(el("summary","Giao riêng cho học sinh hoặc lưu nháp"),assignControls(confirmAnswers),controls(apply));
    list.append(other);
   }else{
    list.append(el("p","Đã kiểm tra từng câu? Đăng để học sinh làm trong Luyện đề, hoặc lưu nháp để xem lại sau.","meta"),controls(publishButton,apply));
@@ -89,8 +88,12 @@ export function examSuggestions({el,button,field,controls,key,selection,source,p
  });
  text.addEventListener("input",clear);
  key.addEventListener("input",()=>{stored=null;indicate(false)});
- box.append(summary,el("p","AURA gợi ý từ ngân hàng câu hỏi và một số dạng Toán 6 (gồm tìm x dạng cộng hoặc trừ). PDF được đọc ngay trên trình duyệt, không gửi đi. Kiểm tra lại trước khi giao đề. Câu chưa chắc để trống. Nếu câu cần hình, bảng hoặc đoạn đọc, hãy bổ sung nội dung cần thiết vào phần chữ, hoặc dùng PDF gốc.","meta"),
-  controls(read),field("Văn bản câu hỏi để đối chiếu",text),controls(button("Gợi ý từ phần chữ",render),...(assignControls?[removeHeader]:[])),status,list);
+ const raw=field("Văn bản câu hỏi để đối chiếu",text),manual=controls(button("Gợi ý từ phần chữ",render),...(assignControls?[removeHeader]:[]));
+ const guide=el("p","AURA gợi ý từ ngân hàng câu hỏi và một số dạng Toán 6. Câu chưa chắc để trống để anh kiểm tra. PDF đọc trên trình duyệt, không gửi đi.","meta");
+ if(assignControls){
+  const tools=el("details");tools.append(el("summary","Sửa văn bản hoặc đọc lại PDF"),controls(read),raw,manual);
+  box.append(summary,guide,status,list,tools);
+ }else box.append(summary,guide,controls(read),raw,manual,status,list);
  return {box,readPdf,rescope(){if(text.value.trim()){clear();render();}else if(source())void readPdf();},reset(clearText=false){clear();if(clearText)text.value="";},
   approved(){return stored&&stored.source===source()&&stored.letters===key.value?stored.questions:null;}};
 }

@@ -52,7 +52,7 @@ const file=(buffer,name='aura.json')=>({name,mimeType:'application/json',buffer}
   await p.goto(base+'student-direct.html#toan6-bai-23');await p.getByRole('heading',{name:'Phân số bằng nhau và rút gọn'}).waitFor();
   await p.waitForFunction(()=>Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).some(k=>k?.startsWith('classic-resume-v1:profile:')));
   await p.close();
-  await a.goto(base+'admin-direct.html');await a.getByRole('link',{name:'Sao lưu và khôi phục',exact:true}).click();
+  await a.goto(base+'admin-direct.html');await a.locator('#app summary').getByText('Công cụ khác',{exact:true}).click();await a.getByRole('link',{name:'Sao lưu và khôi phục',exact:true}).click();
   const [dl]=await Promise.all([a.waitForEvent('download'),click(a,'Tải bản sao lưu')]);
   const bytes=fs.readFileSync(await dl.path());assert.match(dl.suggestedFilename(),/^AURA-Study-Classic-/);
   assert.ok(JSON.parse(bytes).payload.databases[1].work.length===1);
@@ -79,6 +79,7 @@ const file=(buffer,name='aura.json')=>({name,mimeType:'application/json',buffer}
   await q.goto(base+'student-direct.html');
   await q.getByRole('link',{name:'Học tiếp',exact:true}).waitFor();
   assert.equal(await q.getByRole('link',{name:'Học tiếp',exact:true}).getAttribute('href'),'#toan6-bai-23');
+  await q.getByText('Lịch học, kết quả và thư viện',{exact:true}).click();
   await q.locator('.study-week').getByRole('button',{name:'Mở bài học',exact:true}).waitFor();
   await q.goto(base+'student-direct.html#ket-qua-hoc-tap');
   await see(q,'1 bài đã chấm · 0 bài chờ chấm · Trung bình 10.0/10');

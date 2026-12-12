@@ -21,6 +21,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await p.goto(base+'student-direct.html#de-va-hoc-lieu');
   await p.getByText('Chưa có đề luyện. Đề mới sẽ hiện ở đây sau khi Quản trị xuất bản.',{exact:true}).waitFor();
   await assertNoLegacy();
+  await a.locator('#app summary').getByText('Công cụ khác',{exact:true}).click();
   await press(a,'Mở Thư viện');await press(a,'Tự tạo đề');
   await a.getByLabel('Chương hoặc chủ đề').selectOption('5');
   await a.getByLabel('Tên đề tự tạo').fill('Ôn tập phân số 6');
@@ -73,7 +74,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await press(a,'Lưu PDF làm bản nháp');await a.getByText('Bài giảng ở trường · Bản nháp',{exact:true}).click();
   await a.locator('details').filter({has:a.locator('summary',{hasText:'Bài giảng ở trường · Bản nháp'})}).getByRole('button',{name:'Hiện cho học sinh',exact:true}).click();
   await a.getByText('Bài giảng ở trường · Đang hiện cho học sinh',{exact:true}).waitFor();
-  await p.locator('[data-study-nav=library]').click();
+  await p.goto(base+'student-direct.html#thu-vien');
   await press(p,'Tài liệu ôn tập');
   await p.getByLabel('Lọc theo môn').selectOption('');
   await press(p,'Làm mới danh sách');await p.getByRole('button',{name:'Tải PDF · Bài giảng ở trường'}).waitFor();

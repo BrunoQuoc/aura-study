@@ -38,7 +38,7 @@ const {chromium}=require('playwright-core');
   }
   await p.goto(student);
   const pick=async name=>{
-   await p.locator('[data-study-nav=assignments]').click();
+   await p.locator('[data-study-nav=study-practice]').click();await p.getByRole('button',{name:'Mở bài được giao',exact:true}).click();
    await p.getByLabel('Hồ sơ xem bài').selectOption({label:name});
    await p.getByText('Không có bài nào ở mục này.',{exact:true}).waitFor();
    await click(p,'Về trang chủ');

@@ -59,3 +59,13 @@
 .aura-admin-overview .admin-workstep h2{font-size:1.1rem;margin:8px 0 0}
 .aura-admin-overview .admin-step-num{display:grid;place-items:center;width:32px;height:32px;background:#5869dc24;color:inherit;font-weight:750;border-radius:10px}
 @media(max-width:600px){.admin-shell .role-preview{white-space:normal;font-size:.72rem}.admin-shell .topin{flex-wrap:wrap;row-gap:4px}}
+
+/* Classic: two learning actions and secondary tools on demand. */
+.classic-side-more {margin:.65rem 0;padding:.35rem .1rem;}
+.classic-side-more > summary {cursor:pointer;padding:.5rem .75rem;font-weight:700;}
+.classic-side-more > .navbtn {width:100%;}
+.student-shell .aura-overview > .study-pending {margin-top:1rem;}
+.aura-overview > .study-more,.aura-admin-overview > .study-more {margin-top:1rem;}
+@media(max-width:900px) {
+ body.aura-paired:is(.student-shell,.admin-shell) .mobilebar {grid-template-columns:repeat(3,minmax(0,1fr))!important;}
+}
