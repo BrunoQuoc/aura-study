@@ -1,0 +1,310 @@
+[
+  {
+    "id": "1",
+    "title": "Tập hợp và phần tử",
+    "goal": "Biết mô tả một nhóm đối tượng và xác định đối tượng nào thuộc nhóm.",
+    "blurb": "Dùng dấu ngoặc nhọn để liệt kê phần tử, mỗi phần tử viết một lần. Thứ tự không quan trọng. Với tập có nhiều phần tử, có thể nêu điều kiện thay cho liệt kê.",
+    "examples": [
+      "Tập A gồm các số tự nhiên nhỏ hơn 4. Lần lượt xét từ 0 đến 3, ta viết A = {0; 1; 2; 3}. Số 4 không thuộc A vì không nhỏ hơn 4.",
+      "Chọn chữ cái khác nhau trong tiếng MAMA: M xuất hiện hai lần nhưng chỉ ghi một lần. Tập thu được là {M; A}."
+    ],
+    "qs": [
+      {
+        "prompt": "Số nào thuộc {2; 4; 6}?",
+        "options": [
+          "3",
+          "4",
+          "8"
+        ],
+        "key": 1,
+        "why": "4 xuất hiện trong tập."
+      },
+      {
+        "prompt": "Tập số tự nhiên nhỏ hơn 2 là gì?",
+        "options": [
+          "{1; 2}",
+          "{2}",
+          "{0; 1}"
+        ],
+        "key": 2,
+        "why": "Số tự nhiên có 0; không lấy 2 vì đề nói nhỏ hơn."
+      },
+      {
+        "prompt": "{a; b} và {b; a} có quan hệ thế nào?",
+        "options": [
+          "Bằng nhau",
+          "Khác nhau",
+          "Không thể biết"
+        ],
+        "key": 0,
+        "why": "Hai tập có đúng cùng các phần tử."
+      }
+    ],
+    "sgk": "https://taphuan.olm.vn/tap-huan/doc-sach/sgk-toan-6-tap-mot.4699854777#page=5",
+    "readerPage": 5
+  },
+  {
+    "id": "2",
+    "title": "Đọc và viết số tự nhiên",
+    "goal": "Đọc số theo hàng và hiểu giá trị của từng chữ số.",
+    "blurb": "Từ phải sang trái lần lượt là đơn vị, chục, trăm, nghìn. Mỗi hàng bên trái gấp 10 lần hàng ngay bên phải. Chữ số 0 giữ chỗ cho hàng chưa có giá trị. Với số La Mã đến 30, I là 1, V là 5, X là 10; IV là 4 và IX là 9.",
+    "examples": [
+      "Tách 4 072 thành 4 000 + 70 + 2. Hàng trăm bằng 0, nên không được đọc thành 4 702.",
+      "Trong 85 316, chữ số 5 đứng ở hàng nghìn, đóng góp 5 000. Với La Mã, XIV = X + IV = 10 + 4 = 14."
+    ],
+    "qs": [
+      {
+        "prompt": "Chữ số 6 trong 26 405 có giá trị bao nhiêu?",
+        "options": [
+          "600",
+          "6 000",
+          "60"
+        ],
+        "key": 1,
+        "why": "6 đứng ở hàng nghìn."
+      },
+      {
+        "prompt": "Số gồm 7 nghìn, 3 chục, 5 đơn vị là gì?",
+        "options": [
+          "7 305",
+          "7 350",
+          "7 035"
+        ],
+        "key": 2,
+        "why": "Hàng trăm giữ 0; cộng 7 000 + 30 + 5."
+      },
+      {
+        "prompt": "Chữ số hàng trăm của 9 408 là gì?",
+        "options": [
+          "0",
+          "4",
+          "8"
+        ],
+        "key": 1,
+        "why": "Đếm từ phải: 8 đơn vị, 0 chục, 4 trăm."
+      }
+    ],
+    "sgk": "https://taphuan.olm.vn/tap-huan/doc-sach/sgk-toan-6-tap-mot.4699854777#page=9",
+    "readerPage": 9
+  },
+  {
+    "id": "3",
+    "title": "So sánh số tự nhiên",
+    "goal": "Đặt số lên tia số và sắp xếp theo thứ tự.",
+    "blurb": "Số tự nhiên có nhiều chữ số hơn thì lớn hơn. Nếu số chữ số bằng nhau, so từng hàng từ trái sang đến hàng đầu tiên khác nhau. Trên tia số, số lớn hơn ở bên phải.",
+    "examples": [
+      "So 4 971 với 5 002: cùng bốn chữ số, nhưng 4 nghìn nhỏ hơn 5 nghìn, nên 4 971 < 5 002.",
+      "Giữa 28 và 32 có ba số tự nhiên: 29, 30, 31. Từ “giữa” không tính hai đầu 28 và 32."
+    ],
+    "qs": [
+      {
+        "prompt": "Số nào lớn nhất?",
+        "options": [
+          "519",
+          "591",
+          "509"
+        ],
+        "key": 1,
+        "why": "Cùng hàng trăm; 9 chục lớn hơn 1 chục và 0 chục."
+      },
+      {
+        "prompt": "Số liền sau 999 là gì?",
+        "options": [
+          "1 000",
+          "990",
+          "998"
+        ],
+        "key": 0,
+        "why": "Số liền sau hơn một đơn vị."
+      },
+      {
+        "prompt": "Có mấy số tự nhiên nằm giữa 7 và 10?",
+        "options": [
+          "1",
+          "2",
+          "3"
+        ],
+        "key": 1,
+        "why": "Đó là 8 và 9."
+      }
+    ],
+    "sgk": "https://taphuan.olm.vn/tap-huan/doc-sach/sgk-toan-6-tap-mot.4699854777#page=13",
+    "readerPage": 13
+  },
+  {
+    "id": "4",
+    "title": "Cộng và trừ số tự nhiên",
+    "goal": "Tính tổng, hiệu và nhận ra phép tính phù hợp với tình huống.",
+    "blurb": "Cộng khi gộp hai lượng. Trừ khi bớt hoặc tìm phần chênh lệch. Trong số tự nhiên, a − b chỉ là số tự nhiên khi a không nhỏ hơn b. Phép cộng cho đổi chỗ và nhóm các số hạng thuận tiện. Phép trừ không cho đổi chỗ như phép cộng.",
+    "examples": [
+      "Tính 128 + 72 + 39: gộp 128 + 72 = 200 rồi cộng 39, được 239.",
+      "Lớp có 236 quyển vở, đã phát 89. Số còn lại = 236 − 89 = 236 − 90 + 1 = 147."
+    ],
+    "qs": [
+      {
+        "prompt": "47 + 53 + 26 bằng bao nhiêu?",
+        "options": [
+          "116",
+          "126",
+          "136"
+        ],
+        "key": 1,
+        "why": "47 + 53 = 100 rồi cộng 26."
+      },
+      {
+        "prompt": "Có 152 ghế, đã dùng 68. Còn bao nhiêu?",
+        "options": [
+          "84",
+          "94",
+          "220"
+        ],
+        "key": 0,
+        "why": "152 − 68 = 152 − 70 + 2 = 84."
+      },
+      {
+        "prompt": "Phép nào có kết quả là số tự nhiên?",
+        "options": [
+          "7 − 10",
+          "2 − 5",
+          "9 − 9"
+        ],
+        "key": 2,
+        "why": "9 − 9 = 0, là số tự nhiên."
+      }
+    ],
+    "sgk": "https://taphuan.olm.vn/tap-huan/doc-sach/sgk-toan-6-tap-mot.4699854777#page=15",
+    "readerPage": 15
+  },
+  {
+    "id": "5",
+    "title": "Nhân và chia số tự nhiên",
+    "goal": "Tính tích, thương và hiểu phần dư trong chia nhóm.",
+    "blurb": "Nhân có thể biểu diễn cộng nhiều nhóm bằng nhau. Trong phép chia có dư, số bị chia = số chia × thương + số dư, với số dư nhỏ hơn số chia. Không chia cho 0. Có thể đổi chỗ hoặc nhóm thừa số khi nhân; nhân với một tổng có thể nhân lần lượt rồi cộng.",
+    "examples": [
+      "Có 18 khay, mỗi khay 25 cái bánh. Tính 18 × 25 = 450. Có thể tính 25 × 20 − 25 × 2.",
+      "Xếp 94 cuốn vào các hộp chứa 8 cuốn. Vì 94 = 8 × 11 + 6, được 11 hộp đầy và còn 6 cuốn."
+    ],
+    "qs": [
+      {
+        "prompt": "83 chia 7 được thương và dư nào?",
+        "options": [
+          "11 dư 6",
+          "12 dư 1",
+          "10 dư 13"
+        ],
+        "key": 0,
+        "why": "7 × 11 + 6 = 83 và 6 nhỏ hơn 7."
+      },
+      {
+        "prompt": "6 hộp mỗi hộp 24 chiếc có bao nhiêu?",
+        "options": [
+          "124",
+          "144",
+          "164"
+        ],
+        "key": 1,
+        "why": "6 × 24 = 6 × 20 + 6 × 4."
+      },
+      {
+        "prompt": "Số dư khi chia cho 5 có thể là số nào?",
+        "options": [
+          "5",
+          "6",
+          "4"
+        ],
+        "key": 2,
+        "why": "Dư phải nhỏ hơn số chia."
+      }
+    ],
+    "sgk": "https://taphuan.olm.vn/tap-huan/doc-sach/sgk-toan-6-tap-mot.4699854777#page=17",
+    "readerPage": 17
+  },
+  {
+    "id": "6",
+    "title": "Lũy thừa với số mũ tự nhiên",
+    "goal": "Đọc cơ số, số mũ và tính tích các lũy thừa cùng cơ số.",
+    "blurb": "aᵐ là m thừa số a nhân với nhau. Khi nhân hai lũy thừa cùng cơ số, giữ cơ số và cộng số mũ. Khi chia lũy thừa cùng cơ số khác 0, trừ số mũ nếu số mũ bị chia không nhỏ hơn số mũ chia.",
+    "examples": [
+      "4³ = 4 × 4 × 4 = 64, không phải 4 × 3.",
+      "2² × 2⁴ gồm 2 + 4 thừa số 2, bằng 2⁶ = 64. Cách này không áp dụng cho 2² + 2⁴."
+    ],
+    "qs": [
+      {
+        "prompt": "5² bằng bao nhiêu?",
+        "options": [
+          "10",
+          "25",
+          "125"
+        ],
+        "key": 1,
+        "why": "5² là 5 × 5."
+      },
+      {
+        "prompt": "3² × 3³ viết thành gì?",
+        "options": [
+          "3⁵",
+          "9⁵",
+          "3⁶"
+        ],
+        "key": 0,
+        "why": "Giữ 3 và cộng hai số mũ."
+      },
+      {
+        "prompt": "Lấy 7⁵ chia 7³, được gì?",
+        "options": [
+          "7⁸",
+          "7³",
+          "7²"
+        ],
+        "key": 2,
+        "why": "Cùng cơ số 7 khác 0, lấy 5 − 3."
+      }
+    ],
+    "sgk": "https://taphuan.olm.vn/tap-huan/doc-sach/sgk-toan-6-tap-mot.4699854777#page=22",
+    "readerPage": 22
+  },
+  {
+    "id": "7",
+    "title": "Thứ tự tính biểu thức",
+    "goal": "Tính đúng phép tính khi có ngoặc và nhiều phép toán.",
+    "blurb": "Làm trong ngoặc trước. Sau đó tính lũy thừa, rồi nhân chia, cuối cùng cộng trừ. Các phép cùng mức ưu tiên được làm từ trái sang phải.",
+    "examples": [
+      "16 − 2 × (3 + 4) = 16 − 2 × 7 = 16 − 14 = 2.",
+      "24 ÷ 6 × 2: chia trước vì nằm bên trái, được 4 × 2 = 8."
+    ],
+    "qs": [
+      {
+        "prompt": "7 + 3 × 4 bằng gì?",
+        "options": [
+          "40",
+          "19",
+          "28"
+        ],
+        "key": 1,
+        "why": "Nhân 3 × 4 trước rồi cộng 7."
+      },
+      {
+        "prompt": "18 − (4 + 5) bằng gì?",
+        "options": [
+          "19",
+          "9",
+          "13"
+        ],
+        "key": 1,
+        "why": "Trong ngoặc bằng 9, lấy 18 − 9."
+      },
+      {
+        "prompt": "20 ÷ 5 × 2 bằng bao nhiêu?",
+        "options": [
+          "2",
+          "8",
+          "10"
+        ],
+        "key": 1,
+        "why": "Chia 20 cho 5 rồi nhân 2."
+      }
+    ],
+    "sgk": "https://taphuan.olm.vn/tap-huan/doc-sach/sgk-toan-6-tap-mot.4699854777#page=25",
+    "readerPage": 25
+  }
+]
